@@ -1,0 +1,37 @@
+{
+  "name": "memories-emdash",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "emdash": {
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy",
+    "import": "node scripts/import.mjs",
+    "sync:assets": "node scripts/sync-assets.mjs",
+    "predev": "node scripts/sync-assets.mjs",
+    "prebuild": "node scripts/sync-assets.mjs",
+    "test": "node --test tests/*.spec.mjs",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.6",
+    "@astrojs/react": "^7.1.0",
+    "@emdash-cms/cloudflare": "^1.7.1",
+    "astro": "^7.4.14",
+    "emdash": "^1.7.1",
+    "memories-plugin": "file:plugins/memories",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261106.1",
+    "gray-matter": "4.0.3",
+    "sharp": "0.35.6",
+    "wrangler": "^4.171.1"
+  }
+}
