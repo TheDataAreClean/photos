@@ -5,9 +5,16 @@ import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import { loadGallery, longDate, MEDIA_BASE, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
-const slug = Astro.params.slug ?? "";
+// The Eleventy site served images at /photos/<id>@800.webp etc. Feed readers and
+// shared previews still hold those URLs, so send them to the matching media file.
+const legacy = (Astro.params.slug ?? "").match(/^(.+)@(800|2400)(-wm)?\.(webp|avif)$/);
+const slug = legacy ? legacy[1] : (Astro.params.slug ?? "");
 const { entry, cacheHint } = await getEmDashEntry<PhotoData>("photos", slug);
 if (!entry) return Astro.rewrite("/404");
+if (legacy) {
+  const u = toGalleryPhoto(entry.id, entry.data, MEDIA_BASE).url;
+  return Astro.redirect(legacy[2] === "800" ? u.thumb : legacy[3] ? u.download : u.display, 301);
+}
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const { photos, series } = await loadGallery({ fresh: !!Astro.locals.user });
