@@ -1,6 +1,6 @@
 name: EmDash deploy
 
-# Deploys emdash/ to Cloudflare Workers. Manual for now; the monthly run
+# Deploys emdash/ to Cloudflare Workers (needs the CLOUDFLARE_* secrets). Manual for now; the monthly run
 # refreshes the OG image (it's generated at build time, like the Eleventy site).
 on:
   workflow_dispatch:
@@ -14,8 +14,6 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Does nothing until the Cloudflare secrets exist.
-    if: ${{ vars.EMDASH_DEPLOY == 'true' }}
     steps:
       - uses: actions/checkout@v4
 
