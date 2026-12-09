@@ -4,7 +4,7 @@ import { site } from "../lib/gallery";
 Astro.response.status = 404;
 ---
 
-<Base pageTitle="Not found">
+<Base meta={{ title: "Not found" }}>
 <header class="site-header">
   <div class="site-header__text">
     <h1 class="site-title">{site.displayTitle}</h1>

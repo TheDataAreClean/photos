@@ -1,8 +1,8 @@
 ---
-import { getEmDashEntry } from "emdash";
+import { getContentSeo, getEmDashEntry } from "emdash";
 import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
-import { loadGallery, longDate, MEDIA_BASE, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
+import { loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
 // The previous (Eleventy) site served images at /photos/<id>@800.webp etc. Feed readers and
 // shared previews still hold those URLs, so send them to the matching media file.
@@ -25,6 +25,11 @@ const seriesMeta = photo.series ? series[photo.series] : undefined;
 // Edit annotations only exist for a signed-in editor in edit mode.
 const editing = Object.keys({ ...entry.edit.title }).length > 0;
 
+// The admin's SEO panel, when an editor filled it in, overrides the generated title and description.
+const seo = getContentSeo(entry);
+const published = entry.data.publishedAt ? new Date(entry.data.publishedAt).toISOString().replace(".000Z", "Z") : null;
+const meta = photoPageMeta(photo, { seriesTitle: seriesMeta?.title, publishedAt: published, seo });
+
 const exif = photo.exif;
 let focal = exif.focalLength35;
 if (focal && exif.focalLength) focal = `${focal} (${exif.focalLength})`;
@@ -32,9 +37,7 @@ else if (!focal) focal = exif.focalLength || "—";
 ---
 
 <Base
-  pageTitle={photo.title || photo.altText || ""}
-  ogImage={photo.url.display}
-  ogDescription={photo.description || ""}
+  meta={meta}
   content={{ collection: "photos", id: entry.data.id, slug: entry.id }}
 >
 <a href="/" class="lightbox__close photo-page__close" aria-label="Back to gallery">&times;</a>

@@ -3,35 +3,45 @@
 import { getSiteSettingsWithCacheHint } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart } from "emdash/ui";
-import { site } from "../lib/gallery";
+import { site, type PageMeta } from "../lib/gallery";
 
 interface Props {
-	pageTitle?: string | null;
-	ogImage?: string | null;
-	ogDescription?: string | null;
+	/** Page meta from photoPageMeta / seriesPageMeta; the home page passes none. */
+	meta?: Partial<PageMeta> & { title?: string };
 	content?: { collection: string; id: string; slug?: string | null };
 }
 
-const { pageTitle, ogImage, ogDescription, content } = Astro.props;
+const { meta = {}, content } = Astro.props;
 const settingsResult = await getSiteSettingsWithCacheHint();
 if (Astro.cache?.enabled) Astro.cache.set(settingsResult.cacheHint);
 const siteUrl = (settingsResult.data?.url || Astro.url.origin).replace(/\/$/, "");
 const pageUrl = Astro.url.pathname;
+const canonical = siteUrl + pageUrl;
 const absUrl = (url: string) => (/^https?:\/\//.test(url) ? url : siteUrl + url);
 
+const pageTitle = meta.title || null;
 const title = pageTitle ? `${pageTitle} — ${site.title}` : site.title;
-const description = ogDescription || site.description;
-const image = ogImage || "/og-image.jpg";
+const description = meta.description || site.description;
+const ogType = meta.type ?? "website";
+// The site-wide card is made by scripts/gen-og-image.mjs at 1200×630.
+const image = meta.image ?? {
+	url: "/og-image.jpg",
+	width: 1200,
+	height: 630,
+	alt: `${site.displayTitle}: ${site.description}`,
+	type: "image/jpeg",
+};
+const article = ogType === "article" ? meta.article : undefined;
 
 // Only for EmDash's editing toolbar and inline editing (shown to signed-in editors).
 const pageCtx = createPublicPageContext({
 	Astro,
 	kind: content ? "content" : "custom",
-	pageType: ogImage ? "article" : "website",
+	pageType: ogType,
 	title,
 	pageTitle: pageTitle || site.title,
 	description,
-	canonical: siteUrl + pageUrl,
+	canonical,
 	content,
 	siteName: site.title,
 });
@@ -50,24 +60,33 @@ const pageCtx = createPublicPageContext({
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
   <meta name="description" content={description}>
   <meta name="author" content="Arpit (@thedataareclean)">
-  <link rel="canonical" href={siteUrl + pageUrl}>
+  <link rel="canonical" href={canonical}>
   <link rel="alternate" type="application/atom+xml" title={site.displayTitle} href={`${siteUrl}/feed.xml`}>
 
   <meta property="og:site_name" content={site.title}>
-  <meta property="og:title"     content={pageTitle || site.title}>
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content={pageTitle || site.title}>
   <meta property="og:description" content={description}>
-  <meta property="og:type" content={ogImage ? "article" : "website"}>
-  <meta property="og:url" content={siteUrl + pageUrl}>
-  <meta property="og:image" content={absUrl(image)}>
-  <meta property="og:image:width"  content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:type" content={ogType}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:image" content={absUrl(image.url)}>
+  {image.type && <meta property="og:image:type" content={image.type}>}
+  {image.width && image.height && <meta property="og:image:width" content={String(image.width)}>}
+  {image.width && image.height && <meta property="og:image:height" content={String(image.height)}>}
+  <meta property="og:image:alt" content={image.alt}>
+  {article?.published && <meta property="article:published_time" content={article.published}>}
+  {article?.modified && <meta property="article:modified_time" content={article.modified}>}
+  {article && <meta property="article:author" content="https://thedataareclean.com">}
+  {article?.section && <meta property="article:section" content={article.section}>}
+  {article?.tags.map((tag) => <meta property="article:tag" content={tag}>)}
 
   <meta name="twitter:card"    content="summary_large_image">
   <meta name="twitter:site"    content="@thedataareclean">
   <meta name="twitter:creator" content="@thedataareclean">
   <meta name="twitter:title"   content={pageTitle || site.title}>
   <meta name="twitter:description" content={description}>
-  <meta name="twitter:image" content={absUrl(image)}>
+  <meta name="twitter:image" content={absUrl(image.url)}>
+  <meta name="twitter:image:alt" content={image.alt}>
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">

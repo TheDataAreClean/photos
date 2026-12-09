@@ -1,7 +1,7 @@
 ---
 import Lightbox from "../../components/Lightbox.astro";
 import Base from "../../layouts/Base.astro";
-import { loadGallery, scriptJson, seriesPhotos } from "../../lib/gallery";
+import { loadGallery, scriptJson, seriesPageMeta, seriesPhotos } from "../../lib/gallery";
 
 const slug = Astro.params.slug ?? "";
 const { photos, series, cacheHints } = await loadGallery({ fresh: !!Astro.locals.user });
@@ -11,7 +11,7 @@ if (Astro.cache?.enabled) for (const hint of cacheHints) Astro.cache.set(hint as
 const spPhotos = seriesPhotos(photos, slug);
 ---
 
-<Base pageTitle={sp.title} ogDescription={sp.description} content={{ collection: "series", id: sp.entryId, slug }}>
+<Base meta={seriesPageMeta(sp, spPhotos)} content={{ collection: "series", id: sp.entryId, slug }}>
 <header class="series-page__header">
   <div class="series-page__crumb">
     <div class="series-page__folder-icon" aria-hidden="true"></div>

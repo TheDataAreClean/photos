@@ -179,3 +179,115 @@ export function longDate(isoDate: string | null): string {
 export function scriptJson(value: unknown): string {
 	return JSON.stringify(value).replace(/</g, "\\u003c");
 }
+
+// ── Page meta tags ──────────────────────────────────────────────────────────
+// Built here, not in the templates, so they can be unit-tested. Only the safe
+// EXIF subset the gallery already shows (camera, lens, exposure) ever goes in a
+// tag: there is no location field, and GPS never reaches the media library.
+
+export interface MetaImage {
+	url: string;
+	width: number | null;
+	height: number | null;
+	alt: string;
+	type: string | null;
+}
+
+export interface PageMeta {
+	title: string;
+	description: string | null;
+	type: "website" | "article";
+	image?: MetaImage;
+	/** Open Graph article:* values, for photo pages. */
+	article?: { published: string | null; modified: string | null; section: string | null; tags: string[] };
+}
+
+/** Whitespace collapsed, cut at a word boundary to about `max` characters. */
+export function summary(text: string | null | undefined, max = 200): string | null {
+	const flat = (text ?? "").replace(/\s+/g, " ").trim();
+	if (!flat) return null;
+	if (flat.length <= max) return flat;
+	const cut = flat.slice(0, max - 1);
+	const space = cut.lastIndexOf(" ");
+	return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
+/** "March 21, 2026". */
+export function shortDate(isoDate: string | null): string {
+	if (!isoDate) return "";
+	const d = new Date(isoDate);
+	return Number.isNaN(d.getTime())
+		? ""
+		: d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+}
+
+const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
+export function imageType(url: string): string | null {
+	const ext = url.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+	return (ext && IMAGE_TYPES[ext]) || null;
+}
+
+/** "Fujifilm X-T50 · XF 27mm F2.8 · 41mm · f/2.8 · 1/250s · ISO 320", from what is set. */
+export function exposureLine(exif: GalleryPhoto["exif"]): string | null {
+	const parts = [
+		exif.camera,
+		exif.lens,
+		exif.focalLength35 || exif.focalLength,
+		exif.aperture,
+		exif.shutterSpeed,
+		exif.iso ? `ISO ${exif.iso}` : null,
+	].filter(Boolean);
+	return parts.length ? parts.join(" · ") : null;
+}
+
+/** The image a photo is shared with: the clean display file, at its real size. */
+export function photoImage(photo: GalleryPhoto): MetaImage | undefined {
+	const url = photo.url.display;
+	if (!url) return undefined;
+	return { url, width: photo.width, height: photo.height, alt: photo.altText, type: imageType(url) };
+}
+
+/**
+ * Meta for /photos/<slug>/. An SEO title or description set in the admin's
+ * SEO panel wins; otherwise the title, caption, date, series and camera.
+ */
+export function photoPageMeta(
+	photo: GalleryPhoto,
+	opts: { seriesTitle?: string | null; publishedAt?: string | null; seo?: { title?: string | null; description?: string | null } | null } = {},
+): PageMeta {
+	const date = shortDate(photo.dateTaken);
+	const title = str(opts.seo?.title) ?? photo.title ?? (date ? `Photo from ${date}` : photo.altText);
+	let description = summary(opts.seo?.description) ?? summary(photo.description);
+	if (!description) {
+		const lead = [photo.title, date].filter(Boolean).join(", ");
+		const series = opts.seriesTitle ? `From the series “${opts.seriesTitle}”.` : "";
+		const gear = exposureLine(photo.exif);
+		description = summary([lead && `${lead}.`, series, gear && `Shot on ${gear}.`].filter(Boolean).join(" "));
+	}
+	return {
+		title,
+		description,
+		type: "article",
+		image: photoImage(photo),
+		article: {
+			published: opts.publishedAt ?? photo.dateAdded,
+			modified: photo.sidecarUpdatedAt,
+			section: opts.seriesTitle ?? null,
+			tags: photo.tags,
+		},
+	};
+}
+
+/** Meta for /series/<slug>/: shared with its cover photo (else its first). */
+export function seriesPageMeta(sp: SeriesMeta, members: GalleryPhoto[]): PageMeta {
+	const cover = members.find((p) => p.id === sp.coverPhoto) ?? members[0];
+	const count = `${members.length} photo${members.length === 1 ? "" : "s"}`;
+	const image = cover ? photoImage(cover) : undefined;
+	if (image) image.alt = `${sp.title}: ${cover.altText}`;
+	return {
+		title: sp.title,
+		description: summary(sp.description) ?? `A series of ${count}.`,
+		type: "website",
+		image,
+	};
+}

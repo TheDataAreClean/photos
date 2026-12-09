@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { longDate, mediaUrl, plainText, scriptJson, seriesPhotos, toGalleryPhoto } from "../src/lib/shape.ts";
+import {
+	exposureLine,
+	imageType,
+	longDate,
+	mediaUrl,
+	photoPageMeta,
+	plainText,
+	scriptJson,
+	seriesPageMeta,
+	seriesPhotos,
+	shortDate,
+	summary,
+	toGalleryPhoto,
+} from "../src/lib/shape.ts";
 
 const photo = (extra = {}) => ({
 	id: "entry1",
@@ -70,4 +83,65 @@ test("dates and inline JSON are safe", () => {
 	assert.equal(longDate("2026-03-21T10:00:00Z"), "Saturday, March 21, 2026");
 	assert.equal(longDate(null), "");
 	assert.equal(scriptJson({ t: "</script>" }).includes("</script>"), false);
+});
+
+// ── Meta tags ──
+
+test("summary collapses whitespace and cuts at a word", () => {
+	assert.equal(summary("  a\n\nb  "), "a b");
+	assert.equal(summary(""), null);
+	const long = "word ".repeat(80);
+	const s = summary(long, 50);
+	assert.ok(s.length <= 50 && s.endsWith("word…"), s);
+});
+
+test("image type comes from the file extension", () => {
+	assert.equal(imageType("/x/a.JPG"), "image/jpeg");
+	assert.equal(imageType("/x/a.webp?v=1"), "image/webp");
+	assert.equal(imageType("/x/a"), null);
+});
+
+test("a captioned photo is shared with its caption and real image size", () => {
+	const p = { ...toGalleryPhoto("2026-03-21-imitate", photo({ caption: "Two birds\n\non a wire." })), tags: ["birds"] };
+	const m = photoPageMeta(p, { seriesTitle: "Wires", publishedAt: "2026-03-22T00:00:00Z" });
+	assert.equal(m.title, "Imitate");
+	assert.equal(m.description, "Two birds on a wire.");
+	assert.equal(m.type, "article");
+	assert.deepEqual(m.image, { url: "/_emdash/api/media/file/main.jpg", width: 2400, height: 1600, alt: "Imitate", type: "image/jpeg" });
+	assert.deepEqual(m.article.tags, ["birds"]);
+	assert.equal(m.article.section, "Wires");
+	assert.equal(m.article.published, "2026-03-22T00:00:00Z");
+});
+
+test("an uncaptioned photo gets a description from date, series and camera", () => {
+	const p = toGalleryPhoto("2026-03-21-imitate", photo({ lens: "XF 27mm", aperture: "f/2.8" }));
+	const m = photoPageMeta(p, { seriesTitle: "Wires" });
+	assert.equal(m.description, "Imitate, March 21, 2026. From the series “Wires”. Shot on Fujifilm X-T50 · XF 27mm · f/2.8 · ISO 320.");
+	assert.equal(exposureLine({ camera: null, lens: null, focalLength: null, focalLength35: null, aperture: null, shutterSpeed: null, iso: null }), null);
+});
+
+test("an untitled photo is titled by its date; the SEO panel wins", () => {
+	const p = toGalleryPhoto("2026-03-21-x", photo({ title: null }));
+	assert.equal(photoPageMeta(p).title, "Photo from March 21, 2026");
+	assert.equal(shortDate("nope"), "");
+	const m = photoPageMeta(p, { seo: { title: "Custom", description: "Set by hand" } });
+	assert.equal(m.title, "Custom");
+	assert.equal(m.description, "Set by hand");
+});
+
+test("meta never carries location or other private EXIF", () => {
+	const p = toGalleryPhoto("s", photo({ gps_latitude: 12.97, gps: "12.97,77.59", location: "Home" }));
+	const json = JSON.stringify(photoPageMeta(p));
+	assert.ok(!/12\.97|77\.59|Home|gps/i.test(json), json);
+});
+
+test("a series is shared with its cover photo", () => {
+	const a = toGalleryPhoto("a", photo({ title: "A" }));
+	const b = toGalleryPhoto("b", photo({ title: "B" }));
+	const sp = { slug: "s", title: "Wires", description: null, coverPhoto: "b", photos: [], entryId: "e" };
+	const m = seriesPageMeta(sp, [a, b]);
+	assert.equal(m.image.alt, "Wires: B");
+	assert.equal(m.description, "A series of 2 photos.");
+	assert.equal(m.type, "website");
+	assert.equal(seriesPageMeta(sp, []).image, undefined);
 });

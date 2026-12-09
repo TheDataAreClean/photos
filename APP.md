@@ -28,7 +28,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `astro.config.mjs` | Cloudflare adapter, EmDash integration (D1, R2), plugin, admin options (English only, hidden nav items) |
 | `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron |
 | `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
-| `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
+| `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles. Takes a `meta` prop built by `photoPageMeta` / `seriesPageMeta` in `src/lib/shape.ts` |
 | `src/pages/index.astro` | Gallery index: grid, stack view, infinite scroll |
 | `src/components/Lightbox.astro` | The photo viewer markup shared by the gallery and series pages |
 | `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
@@ -155,6 +155,17 @@ Script load order on the index: `gallery-core.js` (shared card, EXIF, series-car
 - `flipClose` falls back to `zoomClose` (scale and fade) when the origin card is off-screen.
 
 ---
+
+## Page meta tags
+
+Built in `src/lib/shape.ts` (`photoPageMeta`, `seriesPageMeta`) so they are unit-tested, and rendered by `Base.astro`. Home and 404 use the site title, description and the monthly `/og-image.jpg` (1200×630).
+
+| Page | Title | Description | Image |
+|---|---|---|---|
+| Photo | Title, else "Photo from <date>" | SEO panel, else caption, else date + series + camera line | Clean display file at its real size, alt from the title; `og:type` is `article` with `article:*` tags |
+| Series | Series title | SEO panel, else description, else "A series of N photos." | Cover photo (else first) |
+
+Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear in a tag. Never add location or GPS. The site is `noindex`, so none of this is for search. It is for link previews. A per-photo generated 1200×630 card (made in the deploy workflow, since the Worker cannot render images) is an open option, not built.
 
 ## Monthly OG image
 
