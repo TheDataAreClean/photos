@@ -1,20 +1,24 @@
 # Memories
 
-A static photography gallery for @thedataareclean. Builds with [Eleventy](https://www.11ty.dev/), deploys to GitHub Pages. No database, no server.
+A photography gallery for @thedataareclean at photos.thedataareclean.com. Built on [EmDash](https://github.com/emdash-cms/emdash) (an Astro CMS) and run on Cloudflare Workers, with D1 for content and R2 for photos. Photos are added and captioned in the browser, at `/_emdash/admin`.
 
-Every photo has a plain Markdown sidecar for editing title, description, tags, and EXIF overrides. Drop a photo in `local/`, edit its sidecar, run build — done.
+The site lives in [`emdash/`](emdash/). Everything else in the repo is documentation and CI.
+
+The previous version, a static Eleventy site on GitHub Pages, is in git history: commit `1e862d2` (the tag `eleventy-final`, if it exists). It holds the sidecar, series and importer code.
 
 ---
 
 ## Quickstart
 
 ```sh
+cd emdash
 npm install
-# Set your site URL in config.js
-npm run dev        # → http://localhost:3003
+npm run dev        # → http://localhost:4321
 ```
 
-Full command reference: [COMMANDS.md](COMMANDS.md)
+Local admin sign-in (dev only): http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin
+
+Full command reference: [COMMANDS.md](COMMANDS.md). Operating notes: [emdash/README.md](emdash/README.md).
 
 ---
 
@@ -22,53 +26,18 @@ Full command reference: [COMMANDS.md](COMMANDS.md)
 
 | Path | What's here |
 |---|---|
-| `config.js` | All site + build configuration |
-| `_data/` | Data pipeline — processes photos, outputs JSON chunks |
-| `_includes/` | Nunjucks layout shell |
-| `src/` | Templates, styles, scripts, Atom feed |
-| `src/admin/` | Sveltia CMS — web editor for sidecars/series at `/admin` |
-| `build/` | Build-time modules: EXIF, watermark, OG image, sources |
-| `scripts/` | CLI utilities: rename, R2 sync/publish |
-| `test/` | `node --test` unit tests for pure logic (slug, sidecar, EXIF backfill) |
-| `local/` | Drop photos here — auto-processed on build |
-| `sidecars/` | One `.md` per photo — auto-created, edit freely |
-| `series/` | One `.md` per series — title, description, cover photo, ordered photo list |
-| `launchd/` | Local photo auto-publish agent for macOS |
-| `dist/` | Build output — not committed |
+| `emdash/` | The site: pages, the photo-upload plugin, seed schema, Worker config |
+| `emdash/public/` | Stylesheets, gallery scripts, images, favicons, robots.txt |
+| `emdash/plugins/memories/` | Admin plugin: photo upload widget (strips GPS, watermarks) and EXIF auto-fill |
+| `emdash/seed/seed.json` | Collections (photos, series), tag taxonomy, site settings |
+| `emdash/scripts/` | Monthly OG image generator |
+| `.github/workflows/` | `emdash-deploy.yml` (deploy) and `emdash-backup.yml` (D1 export) |
 
 ---
 
-## Adding photos
+## Adding a photo
 
-Drop image files into `local/`. On build: auto-renamed to `YYYY-MM-DD-slug.ext`, sidecar created in `sidecars/` with real EXIF pre-filled and the photo embedded inline, 800px thumbnail + 2400px display + watermarked download generated.
-
-To get a clean title-based slug on the first build instead of a timestamp, copy [TEMPLATE.md](TEMPLATE.md) into `sidecars/<raw-filename-stem>.md` and fill in `title:` before dropping the photo in.
-
----
-
-## Photo metadata
-
-Edit the sidecar `.md` file for any photo — EXIF fields are top-level properties, not nested:
-
-```markdown
----
-title: "Bougainvillea."
-camera: "Fujifilm X-T50"
-lens: "XF23mmF2 R WR"
-focalLength: "23mm"
-focalLength35: "35mm"
-aperture: "ƒ/2.8"
-shutterSpeed: "1/250s"
-iso: 400
-dateTaken: "2026-03-09T08:57:02Z"
----
-
-![](../local/2026-03-09-bougainvillea.jpg)
-
-Description shown in the lightbox and on the photo's permalink page.
-```
-
-Leave any EXIF field blank to fall back to the photo's own EXIF. The `![](../local/...)` embed is optional — shows the photo inline in any Markdown-aware editor while you write the caption, stripped out automatically before publishing.
+Sign in at `/_emdash/admin`, open Photos, add a new entry and choose the image. The browser removes the location data, adds the watermark and uploads the cleaned copies. The raw original goes to a private bucket. Camera, lens and date fill in from the photo when you save. Details in [emdash/README.md](emdash/README.md).
 
 ---
 
@@ -76,10 +45,9 @@ Leave any EXIF field blank to fall back to the photo's own EXIF. The `![](../loc
 
 | File | Contents |
 |---|---|
-| [README.md](README.md) | This file — what it is, how to start |
-| [APP.md](APP.md) | Architecture, data pipeline, design system, deploy model |
+| [README.md](README.md) | This file |
+| [APP.md](APP.md) | Architecture, data model, design system, deploy model |
 | [COMMANDS.md](COMMANDS.md) | All commands, copy-paste ready |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [FUTURE.md](FUTURE.md) | Ideas backlog |
-| [TEMPLATE.md](TEMPLATE.md) | Blank sidecar frontmatter — copy into `sidecars/` to pre-caption a photo before it exists |
 | [CLAUDE.md](CLAUDE.md) | Operating instructions for Claude |

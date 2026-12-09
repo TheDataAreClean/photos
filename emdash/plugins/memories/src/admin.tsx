@@ -4,7 +4,7 @@
  * Pick a photo → EXIF read here → canvas re-encodes (no metadata survives a
  * canvas, so GPS is gone) → upload. Three files, like the Eleventy build:
  * the 2400px display image, a watermarked copy for the Download button
- * (18% width, bottom-right, 1.8% margin — build/watermark.js), and an 800px
+ * (18% width, bottom-right, 1.8% margin), and an 800px
  * thumbnail. The image value is the display file; the other two ride along
  * in `meta.variants`, and the safe EXIF subset in `meta.exif`, which the
  * plugin's save hook copies into blank fields.

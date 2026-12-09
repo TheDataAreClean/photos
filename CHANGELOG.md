@@ -8,6 +8,12 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+- **Migrated to EmDash.** The gallery now runs on EmDash CMS (Astro) on Cloudflare Workers, D1 and R2 at photos.thedataareclean.com. Photos and captions are edited in the admin at `/_emdash/admin`; the upload widget strips GPS and adds the watermark in the browser, and the raw original goes to the private `photos` bucket. Design, scripts, feed and URLs are unchanged. Old `/photos/<id>@800.webp` and `@2400.avif` image URLs redirect to the new media files.
+- **Retired:** the Eleventy build and GitHub Pages deploy, the sidecar and series files, the R2 sync and launchd publish scripts, the Sveltia CMS admin, and the `src/`, `build/`, `_data/`, `scripts/`, `test/` folders. The last Eleventy version is commit `1e862d2` (tag `eleventy-final`).
+- **Moved:** styles, scripts, images and the OG image generator now live in `emdash/` (`emdash/public/`, `emdash/scripts/`).
+- **Added:** monthly D1 backup workflow (`emdash-backup.yml`) writing to the private bucket; dependency upgrades (EmDash 1.7.1, Astro 7.4.14, sharp, canvas).
+- **Docs:** README, APP, CLAUDE, COMMANDS and FUTURE rewritten for EmDash.
+
 - **Experiment:** `emdash/` — the gallery rebuilt on EmDash CMS (Astro, SQLite locally) with an importer for existing sidecars, series and `local/` originals. Not deployed; the Eleventy site is unchanged. See [emdash/README.md](emdash/README.md).
 - **Experiment:** EmDash photo upload widget (`emdash/plugins/memories`) — strips GPS and burns in the watermark in the browser before upload, fills blank EXIF fields on save, and keeps the `YYYY-MM-DD-title` slug.
 - **Experiment:** EmDash 1.4 upgrade; originals go to a private R2 bucket via `/api/originals`; CSS/JS shared with the Eleventy site through `sync-assets`; edge/browser caching; tags in the feed; unit tests (`npm test` in `emdash/`); English-only admin to fit Workers Free.

@@ -1,29 +1,15 @@
 # Dependencies
 node_modules/
 
-# Build cache (re-created on build)
-.cache/
-
 # Environment — never commit secrets
 .env
 .env.*
 
 # Build output
-# Remove dist/ from this file if deploying via GitHub Pages without CI.
-# Keep it ignored if using Netlify / Vercel / any CI that runs the build.
 dist/
 
-# Local source photos — originals carry raw EXIF/GPS, never commit them.
-# Sidecars (captions/EXIF) live in sidecars/, not here, so no exception
-# is needed for .md files.
-local/*
-!local/.gitkeep
-
-# Obsidian workspace state (local editor config, not project content)
-.obsidian/
-
-# Photo backup — full-resolution originals, never commit them
-# (also pushed to R2 by scripts/backup-glass.js)
+# Raw photo originals carry EXIF/GPS — never commit them
+local/
 backup/
 
 # OS
