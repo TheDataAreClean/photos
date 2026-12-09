@@ -1,11 +1,10 @@
 ---
-// Same markup as the Eleventy site's src/photos/photo.njk.
 import { getEmDashEntry } from "emdash";
 import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import { loadGallery, longDate, MEDIA_BASE, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
-// The Eleventy site served images at /photos/<id>@800.webp etc. Feed readers and
+// The previous (Eleventy) site served images at /photos/<id>@800.webp etc. Feed readers and
 // shared previews still hold those URLs, so send them to the matching media file.
 const legacy = (Astro.params.slug ?? "").match(/^(.+)@(800|2400)(-wm)?\.(webp|avif)$/);
 const slug = legacy ? legacy[1] : (Astro.params.slug ?? "");

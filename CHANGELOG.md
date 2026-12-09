@@ -8,16 +8,29 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
-- **Migrated to EmDash.** The gallery now runs on EmDash CMS (Astro) on Cloudflare Workers, D1 and R2 at photos.thedataareclean.com. Photos and captions are edited in the admin at `/_emdash/admin`; the upload widget strips GPS and adds the watermark in the browser, and the raw original goes to the private `photos` bucket. Design, scripts, feed and URLs are unchanged. Old `/photos/<id>@800.webp` and `@2400.avif` image URLs redirect to the new media files.
-- **Retired:** the Eleventy build and GitHub Pages deploy, the sidecar and series files, the R2 sync and launchd publish scripts, the Sveltia CMS admin, and the `src/`, `build/`, `_data/`, `scripts/`, `test/` folders. The last Eleventy version is commit `1e862d2` (tag `eleventy-final`).
-- **Moved:** styles, scripts, images and the OG image generator now live in `emdash/` (`emdash/public/`, `emdash/scripts/`).
-- **Added:** monthly D1 backup workflow (`emdash-backup.yml`) writing to the private bucket; dependency upgrades (EmDash 1.7.1, Astro 7.4.14, sharp, canvas).
-- **Docs:** README, APP, CLAUDE, COMMANDS and FUTURE rewritten for EmDash.
+Nothing yet.
 
-- **Experiment:** `emdash/` — the gallery rebuilt on EmDash CMS (Astro, SQLite locally) with an importer for existing sidecars, series and `local/` originals. Not deployed; the Eleventy site is unchanged. See [emdash/README.md](emdash/README.md).
-- **Experiment:** EmDash photo upload widget (`emdash/plugins/memories`) — strips GPS and burns in the watermark in the browser before upload, fills blank EXIF fields on save, and keeps the `YYYY-MM-DD-title` slug.
-- **Experiment:** EmDash 1.4 upgrade; originals go to a private R2 bucket via `/api/originals`; CSS/JS shared with the Eleventy site through `sync-assets`; edge/browser caching; tags in the feed; unit tests (`npm test` in `emdash/`); English-only admin to fit Workers Free.
-- **Experiment:** Dependency upgrades (EmDash 1.7.1, Astro 7.4.14, Wrangler, sharp 0.35, canvas 1.2, Eleventy 3.1.8); old `/photos/<id>@800.webp` / `@2400.avif` image URLs redirect to the EmDash media files.
+---
+
+## 2026-12-09 — v5.0.0
+
+**Breaking**
+- **Migrated to EmDash.** The gallery now runs on EmDash CMS (Astro) on Cloudflare Workers, D1 and R2 at photos.thedataareclean.com, replacing the Eleventy build and GitHub Pages. Photos and captions are edited in the admin at `/_emdash/admin` (passkey sign-in); content lives in the database and R2, not in git. Design, scripts, feed and photo URLs are unchanged, and old `/photos/<id>@800.webp` and `@2400.avif` image URLs redirect to the new media files.
+- **Retired:** the Eleventy build, the GitHub Pages deploy, sidecar and series files, the R2 sync and launchd publish scripts, the Sveltia CMS admin, and the old `src/`, `build/`, `_data/`, `scripts/`, `test/` folders. The last Eleventy version is commit `1e862d2` (tag `eleventy-final`). The shared `sveltia-cms-auth` Worker stays, because `musings` uses it.
+
+**Added**
+- Upload widget (`emdash/plugins/memories`): strips GPS and burns in the watermark in the browser, sends the raw original to the private `photos` bucket through `/api/originals`, fills blank EXIF fields on save, and keeps the `YYYY-MM-DD-title` slug.
+- Deploy workflow (`emdash-deploy.yml`, manual and monthly) and monthly D1 backup (`emdash-backup.yml`) written to the private bucket. The backup skips the search-index tables, which D1 cannot export.
+- `/admin` redirects to `/_emdash/admin`.
+- Edge and browser caching (media immutable for a year, public pages 60 s), a 30 s gallery cache per Worker, tags in the feed, unit tests (`npm test` in `emdash/`), and an English-only admin to fit the Workers Free size limit.
+- Dependency upgrades: EmDash 1.7.1, Astro 7.4.14, Wrangler, sharp 0.35, canvas 1.2.
+
+**Changed**
+- Code review: the photo viewer markup is one shared component (`src/components/Lightbox.astro`) instead of two copies, the series-card and chunk-loading helpers moved into `gallery-core.js` instead of three copies, and stale Eleventy comments were removed.
+- Design tokens: the last hardcoded font sizes use `--text-sub` and `--text-xl`, and the grid fade and postcard flip timings are now `--dur-fade`, `--dur-flip` and `--ease-flip`.
+- Feed: captions, tags and camera names are HTML-escaped, so a caption containing `<` or `]]>` can no longer break the feed or inject markup.
+- `/api/originals` streams the upload into R2 instead of buffering up to 40 MB in the Worker, and now answers 411 when the length is missing.
+- Docs: README, APP, CLAUDE, COMMANDS and FUTURE rewritten for EmDash.
 
 ---
 

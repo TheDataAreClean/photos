@@ -1,5 +1,5 @@
 // gallery-core.js — shared card factory and utilities
-// Exposes window.GalleryCore: { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink }
+// Exposes window.GalleryCore: { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad }
 // Consumed by gallery.js (grid), stack.js (stack view), and lightbox.js (action buttons).
 (function () {
   'use strict';
@@ -345,5 +345,23 @@
     return article;
   }
 
-  window.GalleryCore = { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink };
+  // Open a series (overlay if loaded, else its page) from a card click or Enter/Space.
+  function wireSeriesCard(card, slug) {
+    function open() {
+      if (window.SeriesOverlay) window.SeriesOverlay.open(slug, card);
+      else window.location.href = '/series/' + slug + '/';
+    }
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+  }
+
+  // Scrolling the sentinel into view makes gallery.js load the next chunk.
+  function triggerChunkLoad() {
+    const sentinel = document.getElementById('scroll-sentinel');
+    if (sentinel) sentinel.scrollIntoView({ block: 'end', behavior: 'instant' });
+  }
+
+  window.GalleryCore = { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad };
 })();

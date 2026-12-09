@@ -2,7 +2,7 @@
  * Photo upload widget. Replaces the editor for the photos `image` field.
  *
  * Pick a photo → EXIF read here → canvas re-encodes (no metadata survives a
- * canvas, so GPS is gone) → upload. Three files, like the Eleventy build:
+ * canvas, so GPS is gone) → upload. Three files:
  * the 2400px display image, a watermarked copy for the Download button
  * (18% width, bottom-right, 1.8% margin), and an 800px
  * thumbnail. The image value is the display file; the other two ride along
@@ -78,7 +78,7 @@ function draw(src: ImageBitmap, width: number) {
 }
 
 /**
- * The three files the gallery serves, as on the Eleventy site:
+ * The three files the gallery serves:
  * display (2400px, clean), download (display + watermark), thumb (800px WebP).
  * Every one is a fresh canvas encode, so none carries EXIF or GPS.
  */
@@ -141,11 +141,6 @@ function slugify(s: string) {
 		.replace(/^-+|-+$/g, "");
 }
 
-/**
- * Keep a new photo's slug as `YYYY-MM-DD-title` (the old permalink shape)
- * while the slug is still auto-generated. Stops as soon as someone types
- * their own slug. Best effort: the slug box lives in the settings sidebar.
- */
 /** The slug box in the settings sidebar, found by its "Slug" label. */
 function findSlugInput(): HTMLInputElement | null {
 	for (const label of document.querySelectorAll("label")) {
@@ -156,6 +151,11 @@ function findSlugInput(): HTMLInputElement | null {
 	return null;
 }
 
+/**
+ * Keep a new photo's slug as `YYYY-MM-DD-title` (the old permalink shape)
+ * while the slug is still auto-generated. Stops as soon as someone types
+ * their own slug. Best effort: the slug box lives in the settings sidebar.
+ */
 function useDateSlug(dateTaken: string | undefined) {
 	const last = React.useRef<string | null>(null);
 	React.useEffect(() => {

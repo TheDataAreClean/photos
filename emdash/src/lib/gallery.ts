@@ -1,7 +1,6 @@
-// Loads the gallery from EmDash in the exact shape the Eleventy site handed
-// its front-end scripts: the photo objects in dist/data/photos-N.json and the
-// series map in window.GallerySeriesMeta. The copied scripts in public/scripts/
-// read these shapes unchanged, so the gallery behaves the same.
+// Loads the gallery from EmDash in the shape the front-end scripts read: the
+// photo objects served as /data/photos-N.json and the series map in
+// window.GallerySeriesMeta.
 
 import { getEmDashCollection, getEmDashEntry, getTermsForEntries } from "emdash";
 
@@ -67,7 +66,7 @@ async function readGallery(): Promise<Gallery> {
 		cursor = page.nextCursor;
 	} while (cursor);
 
-	// Same ordering as build/merge.js: dateTaken (else dateAdded) descending.
+	// dateTaken (else dateAdded) descending.
 	photos.sort((a, b) => {
 		const da = a.dateTaken || a.dateAdded || "";
 		const db = b.dateTaken || b.dateAdded || "";

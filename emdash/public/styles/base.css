@@ -67,7 +67,10 @@
   --dur-fast:  0.15s;
   --dur-med:   0.22s;
   --dur-slow:  0.35s;
+  --dur-fade:  0.5s;      /* grid fade-in after load                 */
+  --dur-flip:  0.55s;     /* postcard flip                           */
   --ease-out:  cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-flip: cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 *, *::before, *::after {

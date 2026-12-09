@@ -2,8 +2,7 @@ import type { APIRoute } from "astro";
 
 import { CHUNK_SIZE, loadGallery } from "../../lib/gallery";
 
-// /data/photos-N.json — the infinite-scroll chunks gallery.js fetches,
-// same shape and size as the Eleventy build wrote to dist/data/.
+// /data/photos-N.json: the infinite-scroll chunks gallery.js fetches.
 export const GET: APIRoute = async ({ params, cache, locals }) => {
 	const match = /^photos-(\d+)$/.exec(params.chunk ?? "");
 	const n = match ? Number(match[1]) : 0;

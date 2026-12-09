@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { fillFromExif, formatExif } from "../plugins/memories/src/exif.ts";
 
-test("formatExif matches the Eleventy build's formatting", () => {
+test("formatExif matches the gallery's formatting", () => {
 	const out = formatExif({
 		Make: "FUJIFILM",
 		Model: "X-T50",

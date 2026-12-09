@@ -93,10 +93,6 @@
     });
   }
 
-  function buildExifEl(exif) {
-    return window.GalleryCore.buildExifDl(exif, 'exif-grid');
-  }
-
   // ── Populate lightbox content ─────────────────────────
   function loadPhoto(index, direction = 0, targetCard = null) {
     const photo = photos[index];
@@ -196,7 +192,7 @@
     descEl.hidden = !photo.description;
 
     // EXIF
-    const exifNode = buildExifEl(photo.exif);
+    const exifNode = window.GalleryCore.buildExifDl(photo.exif, 'exif-grid');
     exifEl.replaceChildren(...(exifNode ? [exifNode] : []));
     exifEl.hidden = !exifNode;
 
@@ -387,11 +383,6 @@
     }
   }
 
-  function triggerChunkLoad() {
-    const sentinel = document.getElementById('scroll-sentinel');
-    if (sentinel) sentinel.scrollIntoView({ block: 'end', behavior: 'instant' });
-  }
-
   // ── Series-aware navigation helpers ─────────────────────
   // When inside a series, prev/next follow seriesOrder instead of global index.
   // At series boundaries, fall through to global navigation skipping other
@@ -442,7 +433,7 @@
       const target = skipSeries(currentIndex - 1, -1, nav.slug);
       if (target < 0) {
         if (photos.length >= totalPhotos) { navigateToPhoto(photos.length - 1, -1); }
-        else { pendingWrap = true; pendingDirection = -1; triggerChunkLoad(); }
+        else { pendingWrap = true; pendingDirection = -1; window.GalleryCore.triggerChunkLoad(); }
       } else {
         navigateToPhoto(target, -1);
       }
@@ -452,7 +443,7 @@
     const target = currentIndex - 1;
     if (target < 0) {
       if (photos.length >= totalPhotos) { navigateToPhoto(photos.length - 1, -1); }
-      else { pendingWrap = true; pendingDirection = -1; triggerChunkLoad(); }
+      else { pendingWrap = true; pendingDirection = -1; window.GalleryCore.triggerChunkLoad(); }
       return;
     }
     navigateToPhoto(target, -1);
@@ -517,7 +508,7 @@
         pendingWrap = false;
         navigateToPhoto(photos.length - 1, pendingDirection);
       } else {
-        triggerChunkLoad();
+        window.GalleryCore.triggerChunkLoad();
       }
     }
   }

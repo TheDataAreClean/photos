@@ -144,17 +144,6 @@
   }
 
   // Wire click + keyboard on a series card to open the series page.
-  function wireSeriesEvents(card, seriesData) {
-    function openSeries() {
-      if (window.SeriesOverlay) window.SeriesOverlay.open(seriesData.slug, card);
-      else window.location.href = '/series/' + seriesData.slug + '/';
-    }
-    card.addEventListener('click', openSeries);
-    card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSeries(); }
-    });
-  }
-
   // Build a card element for a stack item.
   function makeItemCard(item) {
     if (item.type === 'series') {
@@ -164,7 +153,7 @@
       // Override the CSS `position: absolute` (designed for masonry); stack uses flow layout
       card.style.position = 'relative';
       card.style.width    = '100%';
-      wireSeriesEvents(card, seriesData);
+      window.GalleryCore.wireSeriesCard(card, seriesData.slug);
       return card;
     }
     // type === 'photo'
@@ -247,11 +236,6 @@
     updateNavButtons();
   }
 
-  function triggerChunkLoad() {
-    const sentinel = document.getElementById('scroll-sentinel');
-    if (sentinel) sentinel.scrollIntoView({ block: 'end', behavior: 'instant' });
-  }
-
   function prev() {
     if (!stackItems.length) return;
     if (currentIndex === 0) {
@@ -259,7 +243,7 @@
         navigate(stackItems.length - 1, 'prev');
       } else {
         pendingWrap = true;
-        triggerChunkLoad();
+        window.GalleryCore.triggerChunkLoad();
       }
     } else {
       navigate(currentIndex - 1, 'prev');
@@ -354,7 +338,7 @@
         pendingWrap = false;
         navigate(stackItems.length - 1, 'prev');
       } else {
-        triggerChunkLoad();
+        window.GalleryCore.triggerChunkLoad();
       }
     }
   }
