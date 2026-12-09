@@ -7,149 +7,106 @@ Architecture reference. Factual, no opinion. See [CLAUDE.md](CLAUDE.md) for oper
 ## Architecture at a glance
 
 ```
-R2 bucket ─→ local/ ┐
-                     ├─→ _data/photos.js ──→ Eleventy build ──→ dist/ ──→ GitHub Pages
-            series/ ─┘        │       ↑
-                     │
-                     ├─→ dist/photos/  (resized + watermarked images)
-                     ├─→ dist/data/    (paginated JSON chunks)
-                     └─→ sidecars/     (one .md per photo, auto-created — tracked in git)
+Browser (admin)                      Cloudflare Worker "memories"                  Visitors
+ photo upload widget ──cleaned JPEGs──→ EmDash (Astro) ──→ D1 "memories" (content)     │
+   │  strips GPS, adds watermark        pages, feed, /data/*.json  ──→ R2 "memories-media" (public copies)
+   └─raw original (signed in only)──→ /api/originals ──→ R2 "photos" (private) ◀───────┘ HTML, JSON, images
 ```
 
-`sidecars/` is the home for every photo's caption/EXIF-override file. `local/` holds the actual image files.
-
-`local/` originals are gitignored (raw EXIF/GPS) and a fresh CI checkout never has them — a private Cloudflare R2 bucket is the backup and the thing CI actually builds from. `downloadMissing()` pulls anything the checkout is missing into `local/` before `processLocal()` runs; `npm run sync:r2` pushes new originals from your machine up to the bucket. Both directions no-op silently when R2 env vars aren't set, so local dev without R2 configured is unaffected.
-
-Since Glass retired, R2 is the *sole* source of originals for CI — there is no fallback. A misconfigured bucket (wrong name, wrong token scope, a rotated/expired credential) doesn't fail the build; `downloadMissing()`'s error is caught and just logged as a warning (`_data/photos.js`), so CI happily builds and deploys an empty gallery. Local (`R2_*` env vars) and CI (`BUCKET_NAME`/`ENDPOINT_URL`/`ACCESS_KEY_ID`/`SECRET_ACCESS_KEY` repo secrets) must reference the *same* bucket and token — see the R2 entry in [CLAUDE.md](CLAUDE.md)'s Common traps for the specific failure modes this can produce.
-
-Eleventy is the only build step. `_data/photos.js` runs first and produces both the photo array (consumed by templates) and all side-effect outputs (images, JSON, sidecars) before any HTML is generated.
+- **EmDash** is the CMS: admin UI at `/_emdash/admin`, content API, passkey sign-in, media library.
+- **Astro** renders the public pages server-side on the Worker. The pages emit the same markup, scripts and styles as the earlier Eleventy site.
+- **D1** holds the photos, series, tags and users. **R2** holds the files.
+- Nothing is rebuilt when content changes: publishing a photo makes it live (within the 60-second page cache).
+- A deploy is only needed for code changes. The monthly deploy also refreshes the OG image.
 
 ---
 
-## Key directories
+## Key paths (under `emdash/`)
 
 | Path | Responsibility |
 |---|---|
-| `config.js` | Single source of truth for site + build configuration |
-| `.eleventy.js` | Eleventy config: filters, passthrough copies, output dir |
-| `_data/photos.js` | Data pipeline entry point |
-| `_data/siteConfig.js` | Exposes `config.site` to Nunjucks templates |
-| `_data/series.js` | Exposes `loadSeries()` map (slug → series meta) to templates |
-| `_data/seriesArray.js` | Same data as `series.js`, as an array — for iteration in templates |
-| `_includes/layouts/base.njk` | HTML shell: `<head>`, CSS (critical sync + deferred async), OG tags, feed autodiscovery |
-| `src/index.njk` | Gallery index — masonry grid, infinite scroll, lightbox, stack view |
-| `src/feed.njk` | Atom feed → `dist/feed.xml` |
-| `src/photos/photo.njk` | Per-photo permalink pages (Eleventy pagination, size: 1) |
-| `src/series/series.njk` | Per-series permalink pages + series overlay markup |
-| `src/scripts/series-overlay.js` | Full-screen series overlay: thumbnail strip, prev/next, counter |
-| `src/styles/base.css` | Design tokens — single source of truth for all CSS custom properties |
-| `src/styles/series.css` | Folder card (masonry) + series overlay styles |
-| `series/*.md` | One file per series — title, description, cover photo, ordered photo list |
-| `build/series.js` | `loadSeries()` — parses `series/*.md` into a slug → meta map |
-| `build/sources/local.js` | Photo processor: auto-rename, EXIF, sharp resize, watermark, sidecar create/merge |
-| `build/sources/r2.js` | R2 backup: `downloadMissing()` (bucket → `local/`, CI build step) and `uploadNew()` (`local/` → bucket, backup step) |
-| `build/merge.js` | Dedup by id (last writer wins) + date sort |
-| `build/og-image.js` | Monthly OG image generation via `@napi-rs/canvas` |
-| `build/watermark.js` | Watermark compositing via sharp (resize result cached per target size) |
-| `build/gen-watermark.js` | Generates `build/assets/watermark.png` (handle text in Schoolbell) consumed by `watermark.js`; run manually or auto-invoked on first build if the PNG is missing. Reads the handle from `config.site.handle` |
-| `scripts/sync-r2.js` | Standalone R2 backup — uploads new `local/` originals to the bucket |
-| `scripts/publish-local.js` | Backs up new `local/` originals to R2, then commits + pushes `sidecars/` if changed — the push triggers CI build/deploy |
-| `scripts/rename-photo.js` | Renames one photo's image + sidecar + any `series/*.md` reference together — the only safe way to change a live slug |
-| `test/*.test.js` | `node --test` unit tests for pure logic: slug generation, sidecar `ov()`/embed-stripping, EXIF backfill. No framework — Node's built-in test runner |
+| `astro.config.mjs` | Cloudflare adapter, EmDash integration (D1, R2), plugin, admin options (English only, hidden nav items) |
+| `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron |
+| `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
+| `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
+| `src/pages/index.astro` | Gallery index: grid, stack view, lightbox, infinite scroll |
+| `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
+| `src/pages/series/[slug].astro` | Per-series page and series overlay markup |
+| `src/pages/data/[chunk].json.ts` | Paginated photo JSON for infinite scroll |
+| `src/pages/feed.xml.ts` | Atom feed (latest 15, each series collapsed to its first photo) |
+| `src/pages/api/originals.ts` | Signed-in-only upload of the raw original into the private bucket |
+| `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
+| `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
+| `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages |
+| `plugins/memories/` | Admin plugin: photo upload widget, EXIF auto-fill on save |
+| `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
+| `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |
+| `tests/*.spec.mjs` | `node --test` unit tests: EXIF formatting, gallery shaping |
 
 ---
 
-## Data pipeline
+## Data model
 
-`_data/photos.js` returns the merged photo array and has these side effects (all before Eleventy renders HTML):
+**`photos`** — `image`, `title`, `caption` (rich text), `date_taken`, `camera`, `lens`, `focal_length`, `focal_length_35`, `aperture`, `shutter_speed`, `iso`, plus the `tag` taxonomy.
+**`series`** — `title`, `description` (rich text), `cover` (reference to a photo), `photos` (ordered references).
 
-1. Downloads any originals missing from `local/` (bucket has them, checkout doesn't) from the R2 backup — no-op if R2 env vars aren't set
-2. Processes photos: auto-rename, EXIF extract, sharp resize, watermark, sidecar create/merge (creates a sidecar stub in `sidecars/` for any new photo)
-3. Loads `series/*.md` via `loadSeries()` into a slug → meta map
-4. Dedups by id (last writer wins) and sorts newest-first by `dateTaken`
-5. Applies series membership from `series/*.md` to each photo (`series`, `seriesOrder`, `seriesTitle`, `seriesCount`) — overrides any `series`/`seriesOrder` set in sidecars
-6. Writes paginated JSON chunks to `dist/data/photos-N.json` (60 photos each)
-7. Prunes stale image files from `dist/photos/` and stale JSON chunks from `dist/data/`
-8. Generates monthly OG image and copies favicon
+The slug of a photo is its URL: `/photos/<slug>/`, in the form `YYYY-MM-DD-title`. It is generated from the date and title while you type, and stops following them once you edit the slug yourself. Changing a published photo's slug changes its URL, and there is no redirect from the old one.
 
-### Photo object shape (key fields)
+### Photo object (what the scripts read)
 
-| Field | Source | Notes |
+`gallery.ts` returns, per photo: `id` (the slug), `title`, `description` (plain text of the caption), `altText`, `dateTaken`, `dateAdded`, `sidecarUpdatedAt` (the entry's last update, used for the feed), `url.display`, `url.download`, `url.thumb`, `exif` (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`), `tags`, and for series members `series`, `seriesOrder`, `seriesTitle`, `seriesCount`. The series map (`window.GallerySeriesMeta`) is `slug → { title, description, coverPhoto, photos: [{ id, order }] }`.
+
+### The three files per photo
+
+| File | Content | Used for |
 |---|---|---|
-| `id` | derived | `YYYY-MM-DD-{slug}` — from the photo's filename stem |
-| `source` | always `'local'` | field kept for backward compatibility, not otherwise meaningful now |
-| `title` | sidecar `title:` | |
-| `description` | sidecar body | embeds (`![[...]]` / `![](...)`) stripped first — see Sidecar semantics |
-| `dateTaken` | sidecar `dateTaken:` → EXIF | |
-| `dateAdded` | `dateTaken` → file mtime | used as `<published>` in the feed |
-| `sidecarUpdatedAt` | `fs.stat(sidecarPath).mtime` | used for feed `<updated>` bump |
-| `url.display` | `/photos/ID@2400.avif` | |
-| `url.download` | `/photos/ID@2400-wm.avif` | watermarked; used in feed image |
-| `url.thumb` | `/photos/ID@800.webp` | |
-| `exif` | sidecar top-level fields (`camera`, `lens`, etc.) → EXIF | one property per field — not nested |
-| `tags` | sidecar `tags:` | rendered as hashtags in `feed.njk`; not auto-populated (defaults to `[]`) — add manually to a sidecar if wanted |
-| `series` | `series/*.md` `photos:` list (overrides sidecar `series:`) | slug of the series this photo belongs to, or `null` |
-| `seriesOrder` | `series/*.md` `photos:` list (overrides sidecar `seriesOrder:`) | 1-indexed position within the series |
-| `seriesTitle` | derived from `series/{slug}.md` `title:` | only set when `series` is set |
-| `seriesCount` | derived from `series/{slug}.md` `photos:` length | only set when `series` is set |
+| display | Clean JPEG, up to 2400px wide | Lightbox, photo page, OG image |
+| download | Same, with the watermark burned in | Download button, feed image |
+| thumb | 800px WebP | Grid |
+
+All three have location and camera metadata removed. The raw original (with its GPS) is kept only in the private `photos` bucket at `originals/<media-id>/<file name>`.
 
 ---
 
-## Series / folders
+## Adding a photo (the upload widget)
 
-`series/*.md` files define a series — front matter: `title`, optional `coverPhoto` (photo ID), `photos:` (ordered list of photo IDs, or `{ id, order }` objects). The Markdown body is the series description.
+`plugins/memories` provides the `memories:photo-upload` field widget. When you choose a photo it:
 
-- `build/series.js` (`loadSeries()`) parses these into a slug → meta map, exposed to templates via `_data/series.js` (map) and `_data/seriesArray.js` (array)
-- `_data/photos.js` applies series membership to each photo after merge/sort — series files are the single source of truth, overriding any `series`/`seriesOrder` set directly in a sidecar
-- In the masonry grid, all photos belonging to a series collapse into a single **folder card** (manila folder aesthetic with peeking photo prints) — built by `GalleryCore.makeSeriesCard()`
-- Clicking a folder card opens the **series overlay** (`src/scripts/series-overlay.js`): full-screen viewer with thumbnail strip, prev/next, and `N / Total` counter; clicking a photo within it opens the existing lightbox
-- `src/series/series.njk` also generates a permalink page per series
-- Folder card colours use the `--folder-*` tokens in `base.css` (see CSS design system below)
+1. reads the EXIF in the browser (never the location),
+2. redraws it through a canvas at up to 2400px, which drops every metadata block,
+3. burns in the watermark (18% of the width, bottom-right, 1.8% margin),
+4. uploads the three files through the media library, then posts the raw original to `/api/originals`. If any upload fails, the others are deleted again.
 
----
-
-## URL slugs
-
-- **Format:** `YYYY-MM-DD-{slug}` — derived from the image's filename stem, via `dateTitleStem()`/`toSlug()` in `build/utils/slug.js`.
-- **Changing a photo's filename breaks the URL.** The permalink is `/photos/{id}/` and `id` comes straight from the filename — don't rename the image or its sidecar by hand once it's live. Use `npm run rename-photo -- <old-id> <new-id> --apply` (see `scripts/rename-photo.js`) — renaming just the sidecar orphans it, since the sidecar is looked up by the image's current stem.
-- **Auto-rename:** `local.js`'s `autoRename()` only touches filenames that aren't already "clean" (`isCleanStem()`) — a brand-new messy filename (e.g. straight off a phone) gets renamed to a date-based stem once, using the sidecar's `title:` if one already exists, and the sidecar is renamed in lockstep. Once a file has a clean stem, `autoRename()` leaves it alone permanently, even if `title:` changes later.
-
----
-
-## Sidecar semantics
-
-- Every photo has a `.md` sidecar in `sidecars/` — `sidecars/ID.md`. Image files live separately, in `local/`.
-- Auto-created on first build with EXIF values pre-filled
-- EXIF fields (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`) are **top-level frontmatter properties**, not nested under an `overrideExif:` object — each is independently editable
-- These fields fall back to the photo's real EXIF when empty (`""` = not set, not override) — the `ov(override, fallback)` helper in `build/utils/sidecar.js` implements this
-- `tags:` is not auto-populated (defaults to `[]`) — add manually to a sidecar if wanted
-- **Auto-generated sidecars embed the photo itself** — `![](../local/filename)`, standard Markdown, pointing at the actual file in `local/`. Every sidecar shows its photo inline when opened in any Markdown-aware editor.
-- **EXIF auto-backfill:** if a sidecar's EXIF/`dateTaken` fields are blank (e.g. pre-created from [`TEMPLATE.md`](TEMPLATE.md) before the photo's ever been processed), `backfillExifLines()` in `local.js` writes the real extracted values into those exact lines on disk — a targeted text replace, not a full re-serialize, so comments/formatting survive. Idempotent: once a line has a value it's left alone.
-- **Image embeds in the body:** any Markdown embed (`![](url)` or `![](../local/file)`) in the sidecar body is stripped out by `stripImageEmbeds()` (`build/utils/sidecar.js`) before the body becomes the photo's `description` — lets you see the photo inline while writing the caption without the embed syntax leaking onto the live site.
-- **`image:` (top-level frontmatter, added for Sveltia CMS):** the published thumbnail URL (`/photos/{id}@800.webp`), deterministic from the sidecar's own filename — not read by the build pipeline at all, purely so the CMS list view has something to render. Never derived from the body's `../local/` embed, which isn't reachable from the CMS (`local/` is gitignored — see the R2 trap above). Filled in the same way as the EXIF fields: `sidecarStub()` pre-fills it on a brand-new sidecar, `backfillExifLines()` fills it in on a `TEMPLATE.md`-seeded one once the photo's processed.
+On save, the `content:beforeSave` hook fills blank `date_taken`, `camera`, `lens`, `focal_length`, `focal_length_35`, `aperture`, `shutter_speed` and `iso` from the photo's EXIF. A blank field means "use the photo's value"; `0` counts as a value. HEIC decodes only in Safari. Elsewhere, export a JPEG first.
 
 ---
 
 ## Infinite scroll
 
-Photos split into 60-photo chunks at `dist/data/photos-N.json`. The first 60 photos (chunk 1) are inlined in `index.njk` as `#gallery-data` for instant first paint — no network request for the initial render. `gallery.js` fetches chunks 2+ via `IntersectionObserver` on `#scroll-sentinel`. `window.GalleryPhotos` is the live array — `lightbox.js` and `stack.js` hold a reference (not a copy) so they automatically cover newly loaded photos.
+Photos are split into 60-photo chunks at `/data/photos-N.json`. The first chunk is inlined in the page as `#gallery-data` for an instant first paint. `gallery.js` fetches chunks 2 and up through an `IntersectionObserver` on `#scroll-sentinel`. `window.GalleryPhotos` is the live array. The lightbox and stack view hold a reference to it, so they cover newly loaded photos automatically.
+
+---
+
+## Series / folders
+
+A series gathers photos in order. In the grid, a series collapses into one **folder card** (manila folder with peeking prints), built by `GalleryCore.makeSeriesCard()`. Clicking it opens the **series overlay** (`public/scripts/series-overlay.js`): a full-screen viewer with a thumbnail strip, prev/next and an `N / Total` counter. Clicking a photo inside opens the lightbox. Each series also has a page at `/series/<slug>/`. Folder colours use the `--folder-*` tokens.
 
 ---
 
 ## Atom feed
 
-`dist/feed.xml` is generated on every build by `src/feed.njk`. Contains the 15 most recent photos.
+`/feed.xml` is generated on request and holds the 15 most recent entries; a series appears once, as its first photo.
 
-- `<published>` = `dateAdded` — when the photo was added to the site (not when photographed), so new posts always surface at the top of subscribers' timelines
-- `<updated>` = `max(dateAdded, sidecarUpdatedAt)` — bumps forward when the sidecar file is saved; triggers re-surfacing in feed readers
-- Content per entry: watermarked image, full description, "Captured [date]", EXIF line
-- Feed autodiscovery link in `base.njk` `<head>` — readers find it automatically from any page URL
+- `<published>` is when the photo was added to the site, not when it was taken.
+- `<updated>` is the later of that and the entry's last edit, so editing a caption resurfaces it in feed readers.
+- Content: the watermarked image, the caption, "Captured [date]", the EXIF line and tags.
+- Entry ids are the page URLs. Feed autodiscovery is in the `<head>` of every page.
 
 ---
 
 ## CSS design system
 
-All design values live in `src/styles/base.css` as `:root` custom properties. Never hardcode a value that has a token.
+All design values live in `public/styles/base.css` as `:root` custom properties. Never hardcode a value that has a token.
 
 | Category | Tokens |
 |---|---|
@@ -160,66 +117,59 @@ All design values live in `src/styles/base.css` as `:root` custom properties. Ne
 | Type scale | `--text-2xs` (0.6rem) → `--text-2xl` (1.9rem) |
 | Fonts | `--font-serif` (Schoolbell), `--font-ibm-sans` (IBM Plex Sans), `--font-mono` (VT323), `--font-mono-read` (IBM Plex Mono) |
 | Durations | `--dur-fast` (0.15s), `--dur-med` (0.22s), `--dur-slow` (0.35s) |
-| Folder/series colours | `--folder-icon-light/dark`, `--folder-tab-light/dark`, `--folder-back-light/dark`, `--folder-face-light/dark` — manila folder card gradients |
+| Folder/series colours | `--folder-icon-light/dark`, `--folder-tab-light/dark`, `--folder-back-light/dark`, `--folder-face-light/dark` |
 
-**Intentional raw values** (not tokens): shadow layers in `photo-card.css` / `lightbox.css` / `stack.css` (distinct visual weights).
+**Intentional raw values** (not tokens): shadow layers in `photo-card.css`, `lightbox.css` and `stack.css` (distinct visual weights).
 
 ### Breakpoints
-
-Two distinct thresholds — intentionally different:
 
 | px | What switches |
 |---|---|
 | 560 | Mobile layout: single-column grid, mobile header padding, stack card sizing |
-| 680 | Lightbox layout: two-column → stacked, FLIP animation enabled/disabled, meta panel default open/closed |
+| 680 | Lightbox layout: two-column → stacked, FLIP animation on/off, meta panel default open/closed |
 
 ### Hover rules
 
-All `:hover` rules are inside `@media (hover: hover)` — prevents iOS Safari sticky-hover. When combining `:hover` and `:focus-visible`, split them: `:focus-visible` stays outside so keyboard nav works on all devices.
+All `:hover` rules sit inside `@media (hover: hover)`, which prevents sticky hover on iOS Safari. When combining `:hover` and `:focus-visible`, split them so `:focus-visible` stays outside.
 
-### Safe-area zones (Dynamic Island / Liquid Glass browser bar)
+### Safe-area zones
 
-`html { background-color: var(--bg) }` fills the iOS safe-area zones naturally — no overlay required. `viewport-fit=cover` is intentionally absent so the system chrome stays in sync with the page background.
+`html { background-color: var(--bg) }` fills the iOS safe-area zones. `viewport-fit=cover` is deliberately absent so the system chrome stays in sync with the page background.
 
 ---
 
 ## View toggle and stack view
 
-`#view-toggle` is a `position: fixed` FAB (bottom-right). Three bare icon buttons: grid, stack, shuffle.
+`#view-toggle` is a fixed button group (bottom-right) with grid, stack and shuffle. `gallery-view` and `gallery-shuffle` persist in localStorage through `window.ViewState`. Toggling shuffle reloads the page, so ordering stays consistent across chunks. Stack view keeps one `.photo-card` in the DOM at a time and rebuilds it on navigation.
 
-- `gallery-view` and `gallery-shuffle` persisted in localStorage via `window.ViewState`
-- Toggling shuffle calls `location.reload()` to avoid ordering inconsistencies across partially-loaded chunks
-- Stack view keeps only one `.photo-card` in the DOM at a time; navigation discards and rebuilds it via `GalleryCore.makeCard()`
-- Stack chunk loading: `checkChunkProximity()` triggers `IntersectionObserver` when within 5 photos of loaded count
-
-Script load order in `index.njk`: `gallery-core.js → view-toggle.js → gallery.js → stack.js → lightbox.js → series-overlay.js`
+Script load order on the index: `gallery-core.js → view-toggle.js → gallery.js → stack.js → lightbox.js → series-overlay.js`. A signed-in editor also loads `editor-links.js`, which shows an Edit button.
 
 ---
 
 ## Lightbox animation
 
-- **Desktop (> 680px):** FLIP open/close; directional slide on prev/next navigation; zoom-from-thumbnail when origin card is visible
-- **Mobile (≤ 680px):** backdrop fade open; 180ms opacity fade close — FLIP felt janky on touch
-- `flipClose` falls back to `zoomClose` (scale + fade) when origin card is off-screen
+- **Desktop (> 680px):** FLIP open/close, directional slide on prev/next, zoom from the thumbnail when its card is visible.
+- **Mobile (≤ 680px):** backdrop fade in, 180ms fade out.
+- `flipClose` falls back to `zoomClose` (scale and fade) when the origin card is off-screen.
 
 ---
 
 ## Monthly OG image
 
-`build/og-image.js` generates `dist/og-image.jpg` (1200×630) on every build. Seed: `year * 12 + month` — same build within a calendar month always produces the same image. 6 layout templates; photos Fisher-Yates shuffled with seeded PRNG. CI cron (`0 6 1 * *`) regenerates it on the 1st of each month.
-
-Favicon is fixed (variant 4, stacked prints). `build/gen-favicon.js` copies pre-rendered files from `src/images/` — no canvas at build time.
+`scripts/og-image.cjs` draws `og-image.jpg` (1200×630) from the live photos. The seed is `year * 12 + month`, so the same month always gives the same image. It has six layout templates, and photos are shuffled with a seeded PRNG. CI generates it into `public/` before each build, and the deploy workflow runs monthly. Fonts download into `emdash/.cache/`. The favicon is fixed (stacked prints) and lives in `public/`.
 
 ---
 
-## Content management (Sveltia CMS)
+## Caching
 
-`/admin` (`src/admin/index.html` + `config.yml`) is [Sveltia CMS](https://github.com/sveltia/sveltia-cms) — a git-backed editor that commits straight to `main` via the GitHub API, same as any manual sidecar edit.
+| What | Cache |
+|---|---|
+| Media files (`/_emdash/api/media/file/…`) | Browser one year, immutable, plus Cloudflare's edge cache. File names are unique ids |
+| Home, photo and series pages, `/data/*.json`, `/feed.xml` | Browser 60 seconds, for visitors only |
+| Signed-in editors | No caching, so edits show at once |
+| Gallery query | 30 seconds per Worker instance, skipped for signed-in editors |
 
-- **Editable:** `sidecars/*.md` (thumbnail, title, EXIF override fields, tags, series/seriesOrder, caption body) and `series/*.md` (title, cover photo, ordered photo list, description) — the `photos` collection has `create: false`/`delete: false`.
-- **Not editable:** new photos. Creating one always stays the `local/` → R2 → `autoRename()` flow — a CMS-authored sidecar wouldn't exist before the photo's first build, so it would miss the clean-slug path (see URL slugs, above).
-- **Thumbnails:** the `image:` frontmatter field (see Sidecar semantics, above) — not the caption's `![](../local/{id}.jpg)` embed, which is unreachable from the CMS (`local/` is gitignored) and always renders broken there. `stripImageEmbeds()` strips that embed line regardless of exact form either way, so it's harmless to leave alone or delete — the only loss from deleting it is the inline preview next time the sidecar's opened in an editor like Obsidian.
-- **Auth:** GitHub OAuth via the shared [`sveltia-cms-auth`](https://github.com/sveltia/sveltia-cms-auth) Cloudflare Worker (`base_url` in `config.yml`) — the same Worker `musings/config.yml` uses. Its `ALLOWED_DOMAINS` env var must include `photos.thedataareclean.com` for sign-in to work here.
+Optional `PUBLIC_MEDIA_BASE` (a build-time env var) serves media from a public R2 domain instead of the Worker, which takes images off the Worker's request quota.
 
 ---
 
@@ -227,20 +177,12 @@ Favicon is fixed (variant 4, stacked prints). `build/gen-favicon.js` copies pre-
 
 | Concern | Detail |
 |---|---|
-| Hosting | GitHub Pages — `dist/` uploaded as Pages artifact |
-| CI | `.github/workflows/deploy.yml` — triggers on push to `main`, manual dispatch, and monthly cron (OG image refresh) |
-| Local auto-publish | `scripts/publish-local.js`, via launchd every 20 min — backs up new `local/` originals to R2, commits + pushes `sidecars/` if changed (push triggers CI) |
-| Node | 20 (CI); local version managed via nvm or Homebrew |
-
----
-
-## Config model
-
-All config in `config.js`. No secrets in the file — sensitive values via env vars:
-
-| Env var | Purpose |
-|---|---|
-| `SITE_URL` | Full deployed URL — required for absolute URLs in feed and OG tags |
-| `R2_BUCKET` / `R2_ENDPOINT_URL` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 credentials — optional, both `sync:r2` and the CI download step no-op without them |
-
-Font cache: `.cache/*.ttf`.
+| Hosting | Cloudflare Worker `memories`, custom domain `photos.thedataareclean.com` |
+| Storage | D1 `memories`; R2 `memories-media` (public copies); R2 `photos` (private originals and database backups) |
+| Deploy | `.github/workflows/emdash-deploy.yml`, by hand or monthly. Merging to `main` does not deploy |
+| Backup | `.github/workflows/emdash-backup.yml`, monthly D1 export to `photos/backups/d1/` |
+| Node | 22 |
+| Size limit | Workers Free allows 3 MB gzip. The Worker is about 2.4 MB because the admin ships English only (`admin.locales`) |
+| Request limit | Workers Free allows 100,000 requests a day |
+| Sign-in | Passkeys, set up on first visit to `/_emdash/admin`. API tokens for scripts are created in the admin |
+| Sitemaps | Off. The site is unindexed (`robots.txt` and a `noindex` meta tag) |

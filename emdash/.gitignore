@@ -25,11 +25,6 @@ npm-debug.log*
 .wrangler/
 .dev.vars
 .dev.vars.*
+# Generated monthly by scripts/gen-og-image.mjs; fonts cached by it
 public/og-image.jpg
-public/styles/
-public/scripts/
-public/images/
-public/favicon.svg
-public/favicon-32.png
-public/apple-touch-icon.png
-public/robots.txt
+.cache/

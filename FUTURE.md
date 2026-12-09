@@ -12,8 +12,7 @@ Nothing urgent.
 
 ## NEXT
 
-**Sveltia CMS for sidecar editing — edit captions and tags through a browser UI**
-Sveltia CMS (Git-backed, open source) can manage the `sidecars/` and `local/` `.md` files directly via the GitHub API. Scoped to metadata editing only — keep the local photo ingestion pipeline as-is. Small config, no new infrastructure. Skip photo upload via CMS (raw binaries in Git + pipeline rename conflicts make it messy).
+Nothing queued.
 
 ---
 
@@ -23,4 +22,13 @@ Sveltia CMS (Git-backed, open source) can manage the `sidecars/` and `local/` `.
 Faster first-chunk inline paint. Trade-off: doubles JSON requests for the same total photo count. Only worth evaluating once total photo count consistently exceeds 60 and scroll performance becomes noticeable.
 
 **Tag pages**
-Render a filtered gallery per tag (e.g. `/tags/street/`). Tags are already stored on the photo object. Needs: tag index page, filtered photo arrays per tag, nav links. Moderate scope — Eleventy pagination handles the page generation cleanly.
+Render a filtered gallery per tag (e.g. `/tags/street/`). Needs: a tag page route, filtered photo arrays per tag, nav links. Tags are already stored on each photo (the `tag` taxonomy in EmDash).
+
+**Lighter display images (AVIF)**
+Display JPEGs are about 2 MB each; the old site served AVIF. The upload widget and the Worker's `IMAGES` binding could produce a smaller display file. Trade-off: encoding cost and browser support for the OG image.
+
+**Serve media from a public R2 domain**
+Set `PUBLIC_MEDIA_BASE` to a custom domain on the `memories-media` bucket so image traffic skips the Worker's 100,000 requests/day limit. Worth doing if traffic grows.
+
+**Clean up replaced photos**
+Replacing a photo's image leaves the old media files behind. A small admin or scheduled task could delete unreferenced media.
