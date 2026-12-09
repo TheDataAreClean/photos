@@ -114,17 +114,7 @@
 
   // ── Attach click + keyboard events to a series card ───
   function attachSeriesEvents(card, slug) {
-    function openSeries() {
-      if (window.SeriesOverlay) window.SeriesOverlay.open(slug, card);
-      else window.location.href = '/series/' + slug + '/';
-    }
-    card.addEventListener('click', openSeries);
-    card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openSeries();
-      }
-    });
+    window.GalleryCore.wireSeriesCard(card, slug);
     if (window.matchMedia('(hover: hover)').matches) {
       card.addEventListener('pointerenter', () => { card.style.willChange = 'transform'; });
       card.addEventListener('pointerleave', () => { card.style.willChange = ''; });

@@ -3,8 +3,7 @@ import { getSiteSettings } from "emdash";
 
 import { loadGallery, site, type GalleryPhoto } from "../lib/gallery";
 
-// Atom feed — same entries and markup as the Eleventy site's src/feed.njk:
-// latest 15, each series collapsed to its opening photo.
+// Atom feed: latest 15, each series collapsed to its opening photo.
 export const GET: APIRoute = async ({ url, locals }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = (settings?.url || url.origin).replace(/\/$/, "");

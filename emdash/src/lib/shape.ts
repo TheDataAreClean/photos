@@ -159,14 +159,14 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 }
 
 
-/** Series photos in their series order, as `seriesPhotos` did in .eleventy.js. */
+/** Series photos in their series order. */
 export function seriesPhotos(photos: GalleryPhoto[], slug: string): GalleryPhoto[] {
 	return photos
 		.filter((p) => p.series === slug)
 		.sort((a, b) => (a.seriesOrder ?? 9999) - (b.seriesOrder ?? 9999));
 }
 
-/** "Monday, January 1, 2024" — .eleventy.js `longDate`. */
+/** "Monday, January 1, 2024". */
 export function longDate(isoDate: string | null): string {
 	if (!isoDate) return "";
 	const d = new Date(isoDate);

@@ -29,9 +29,10 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron |
 | `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
 | `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
-| `src/pages/index.astro` | Gallery index: grid, stack view, lightbox, infinite scroll |
+| `src/pages/index.astro` | Gallery index: grid, stack view, infinite scroll |
+| `src/components/Lightbox.astro` | The photo viewer markup shared by the gallery and series pages |
 | `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
-| `src/pages/series/[slug].astro` | Per-series page and series overlay markup |
+| `src/pages/series/[slug].astro` | Per-series page |
 | `src/pages/data/[chunk].json.ts` | Paginated photo JSON for infinite scroll |
 | `src/pages/feed.xml.ts` | Atom feed (latest 15, each series collapsed to its first photo) |
 | `src/pages/api/originals.ts` | Signed-in-only upload of the raw original into the private bucket |
@@ -142,7 +143,7 @@ All `:hover` rules sit inside `@media (hover: hover)`, which prevents sticky hov
 
 `#view-toggle` is a fixed button group (bottom-right) with grid, stack and shuffle. `gallery-view` and `gallery-shuffle` persist in localStorage through `window.ViewState`. Toggling shuffle reloads the page, so ordering stays consistent across chunks. Stack view keeps one `.photo-card` in the DOM at a time and rebuilds it on navigation.
 
-Script load order on the index: `gallery-core.js → view-toggle.js → gallery.js → stack.js → lightbox.js → series-overlay.js`. A signed-in editor also loads `editor-links.js`, which shows an Edit button.
+Script load order on the index: `gallery-core.js` (shared card, EXIF, series-card and chunk-loading helpers on `window.GalleryCore`) `→ view-toggle.js → gallery.js → stack.js → lightbox.js → series-overlay.js`. A signed-in editor also loads `editor-links.js`, which shows an Edit button.
 
 ---
 

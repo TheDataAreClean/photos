@@ -15,7 +15,7 @@ const https  = require('https');
 const http   = require('http');
 const fs     = require('fs/promises');
 const path   = require('path');
-// Site facts the image needs (previously config.js in the Eleventy site).
+// Site facts the image needs.
 const config = {
   site:  { displayTitle: 'Memories', description: 'My experiments behind the viewfinder.', handle: 'thedataareclean' },
   build: { cacheDir: './.cache' },
