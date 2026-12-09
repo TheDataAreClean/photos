@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy",
+    "deploy": "npm run build && wrangler deploy",
     "import": "node scripts/import.mjs",
     "sync:assets": "node scripts/sync-assets.mjs",
     "predev": "node scripts/sync-assets.mjs",
