@@ -145,3 +145,12 @@ test("a series is shared with its cover photo", () => {
 	assert.equal(m.type, "website");
 	assert.equal(seriesPageMeta(sp, []).image, undefined);
 });
+
+test("a matching link card replaces the photo as the shared image", () => {
+	const card = { url: "/og/photos/x.jpg?v=1", width: 1200, height: 630, alt: "Imitate", type: "image/jpeg" };
+	const p = toGalleryPhoto("x", photo());
+	assert.deepEqual(photoPageMeta(p, { card }).image, card);
+	assert.equal(photoPageMeta(p).image.width, 2400);
+	const sp = { slug: "s", title: "Wires", description: null, coverPhoto: null, photos: [], entryId: "e" };
+	assert.deepEqual(seriesPageMeta(sp, [p], card).image, card);
+});

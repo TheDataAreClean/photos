@@ -14,6 +14,7 @@ All commands, copy-paste ready. Run them from `emdash/` unless noted. See [CLAUD
 | Run tests | `npm test` |
 | Regenerate OG image from the live photos | `npm run gen:og` |
 | Same, from another site | `SITE_URL=http://localhost:4321 npm run gen:og` |
+| Regenerate the photo and series link cards (`public/og/`, and rewrites `src/lib/og-cards.json`; don't commit that file's changes) | `npm run gen:cards` |
 | Build and deploy to Cloudflare | `npm run deploy` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) |
 | Check Worker size (limit 3 MB gzip on Workers Free) | `npx wrangler deploy --dry-run --outdir /tmp/dry` — read the `gzip:` line |
 | Export the database by hand | `npx wrangler d1 export memories --remote --output memories.sql` |

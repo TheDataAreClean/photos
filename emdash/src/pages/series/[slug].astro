@@ -1,6 +1,8 @@
 ---
 import Lightbox from "../../components/Lightbox.astro";
 import Base from "../../layouts/Base.astro";
+import { cardFor, seriesCardSignature } from "../../lib/card-layout";
+import cards from "../../lib/og-cards.json";
 import { loadGallery, scriptJson, seriesPageMeta, seriesPhotos } from "../../lib/gallery";
 
 const slug = Astro.params.slug ?? "";
@@ -9,9 +11,10 @@ const sp = series[slug];
 if (!sp) return Astro.rewrite("/404");
 if (Astro.cache?.enabled) for (const hint of cacheHints) Astro.cache.set(hint as never);
 const spPhotos = seriesPhotos(photos, slug);
+const card = cardFor(cards, "series", slug, seriesCardSignature(sp.title, spPhotos), `${sp.title}: a series of ${spPhotos.length} photos`);
 ---
 
-<Base meta={seriesPageMeta(sp, spPhotos)} content={{ collection: "series", id: sp.entryId, slug }}>
+<Base meta={seriesPageMeta(sp, spPhotos, card)} content={{ collection: "series", id: sp.entryId, slug }}>
 <header class="series-page__header">
   <div class="series-page__crumb">
     <div class="series-page__folder-icon" aria-hidden="true"></div>

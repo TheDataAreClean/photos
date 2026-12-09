@@ -165,7 +165,12 @@ Built in `src/lib/shape.ts` (`photoPageMeta`, `seriesPageMeta`) so they are unit
 | Photo | Title, else the date; shown as `<title> \| Memories \| TheDataAreClean` | SEO panel, else caption, else date + series + camera line | Clean display file at its real size, alt from the title; `og:type` is `article` with `article:*` tags |
 | Series | Series title | SEO panel, else description, else "A series of N photos." | Cover photo (else first) |
 
-Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear in a tag. Never add location or GPS. The site is `noindex`, so none of this is for search. It is for link previews. A per-photo generated 1200×630 card (made in the deploy workflow, since the Worker cannot render images) is an open option, not built.
+Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear in a tag. Never add location or GPS. The site is `noindex`, so none of this is for search. It is for link previews. 
+### Link cards
+
+Each photo and series has a generated 1200×630 card used as its `og:image`, in the monthly card's style (12px cream print border, vignette, IBM Plex Sans and Schoolbell). `scripts/gen-photo-cards.mjs` draws them in the deploy workflow into `public/og/photos/<slug>.jpg` and `public/og/series/<slug>.jpg` (git-ignored, like `og-image.jpg`), because the Worker cannot render images. Layout and tilt come from `src/lib/card-layout.ts`: landscape photos print right with text left, portrait photos either side, square photos left, tilt from a hash of the slug.
+
+The script also rewrites `src/lib/og-cards.json` (committed empty): a signature per card built from its title, date or series name, camera line, shape and thumbnail URL. A page uses its card only when the signature still matches, with `?v=<signature>` on the URL so previews refresh. A photo added or edited after the last deploy shares the photo itself until the next deploy. Don't commit changes to `og-cards.json`.
 
 ## Monthly OG image
 

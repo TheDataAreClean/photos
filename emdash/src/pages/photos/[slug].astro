@@ -2,6 +2,8 @@
 import { getContentSeo, getEmDashEntry } from "emdash";
 import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
+import { cardFor, photoCardSignature } from "../../lib/card-layout";
+import cards from "../../lib/og-cards.json";
 import { loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
 // The previous (Eleventy) site served images at /photos/<id>@800.webp etc. Feed readers and
@@ -28,7 +30,9 @@ const editing = Object.keys({ ...entry.edit.title }).length > 0;
 // The admin's SEO panel, when an editor filled it in, overrides the generated title and description.
 const seo = getContentSeo(entry);
 const published = entry.data.publishedAt ? new Date(entry.data.publishedAt).toISOString().replace(".000Z", "Z") : null;
-const meta = photoPageMeta(photo, { seriesTitle: seriesMeta?.title, publishedAt: published, seo });
+// The generated link card, while it still matches this photo; else the photo itself is shared.
+const card = cardFor(cards, "photos", photo.id, photoCardSignature({ ...photo, seriesTitle: seriesMeta?.title ?? null }), photo.altText);
+const meta = photoPageMeta(photo, { seriesTitle: seriesMeta?.title, publishedAt: published, seo, card });
 
 const exif = photo.exif;
 let focal = exif.focalLength35;

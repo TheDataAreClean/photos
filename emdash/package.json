@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test tests/*.spec.mjs",
-    "gen:og": "node scripts/gen-og-image.mjs"
+    "gen:og": "node scripts/gen-og-image.mjs",
+    "gen:cards": "node scripts/gen-photo-cards.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.6",
