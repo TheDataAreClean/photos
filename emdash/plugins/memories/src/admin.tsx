@@ -141,11 +141,6 @@ function slugify(s: string) {
 		.replace(/^-+|-+$/g, "");
 }
 
-/**
- * Keep a new photo's slug as `YYYY-MM-DD-title` (the old permalink shape)
- * while the slug is still auto-generated. Stops as soon as someone types
- * their own slug. Best effort: the slug box lives in the settings sidebar.
- */
 /** The slug box in the settings sidebar, found by its "Slug" label. */
 function findSlugInput(): HTMLInputElement | null {
 	for (const label of document.querySelectorAll("label")) {
@@ -156,6 +151,11 @@ function findSlugInput(): HTMLInputElement | null {
 	return null;
 }
 
+/**
+ * Keep a new photo's slug as `YYYY-MM-DD-title` (the old permalink shape)
+ * while the slug is still auto-generated. Stops as soon as someone types
+ * their own slug. Best effort: the slug box lives in the settings sidebar.
+ */
 function useDateSlug(dateTaken: string | undefined) {
 	const last = React.useRef<string | null>(null);
 	React.useEffect(() => {

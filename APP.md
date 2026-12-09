@@ -117,10 +117,11 @@ All design values live in `public/styles/base.css` as `:root` custom properties.
 | On-dark opacity | `--paper-faint` (0.5) → `--paper-strong` (0.92) — lightbox/overlay context only |
 | Type scale | `--text-2xs` (0.6rem) → `--text-2xl` (1.9rem) |
 | Fonts | `--font-serif` (Schoolbell), `--font-ibm-sans` (IBM Plex Sans), `--font-mono` (VT323), `--font-mono-read` (IBM Plex Mono) |
-| Durations | `--dur-fast` (0.15s), `--dur-med` (0.22s), `--dur-slow` (0.35s) |
+| Durations | `--dur-fast` (0.15s), `--dur-med` (0.22s), `--dur-slow` (0.35s), `--dur-fade` (0.5s, grid fade-in), `--dur-flip` (0.55s, postcard flip) |
+| Easing | `--ease-out` (UI), `--ease-flip` (postcard flip) |
 | Folder/series colours | `--folder-icon-light/dark`, `--folder-tab-light/dark`, `--folder-back-light/dark`, `--folder-face-light/dark` |
 
-**Intentional raw values** (not tokens): shadow layers in `photo-card.css`, `lightbox.css` and `stack.css` (distinct visual weights).
+**Intentional raw values** (not tokens): the `#111` page colour in `Base.astro`'s pre-load styles (must match `--bg`), the 0.08 s and 0.05 s stagger delays, black and white shadow/glass layers in `photo-card.css`, `lightbox.css` and `stack.css` (distinct visual weights).
 
 ### Breakpoints
 

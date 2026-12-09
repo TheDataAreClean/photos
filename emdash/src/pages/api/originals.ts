@@ -18,15 +18,15 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
 	const id = url.searchParams.get("id") ?? "";
 	const name = url.searchParams.get("name") ?? "";
 	if (!ID.test(id) || !NAME.test(name)) return new Response("Bad id or name", { status: 400 });
-	if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) {
-		return new Response("Original too large", { status: 413 });
-	}
-
-	const body = await request.arrayBuffer();
-	if (body.byteLength === 0 || body.byteLength > MAX_BYTES) return new Response("Bad size", { status: 400 });
+	// Stream the body straight into R2 (it needs the length up front), instead of
+	// holding up to 40 MB in the Worker's memory.
+	const length = Number(request.headers.get("content-length") ?? 0);
+	if (!length) return new Response("Length required", { status: 411 });
+	if (length > MAX_BYTES) return new Response("Original too large", { status: 413 });
+	if (!request.body) return new Response("Bad size", { status: 400 });
 
 	const { env } = await import("cloudflare:workers");
-	await env.ORIGINALS.put(`originals/${id}/${name}`, body, {
+	await env.ORIGINALS.put(`originals/${id}/${name}`, request.body, {
 		httpMetadata: { contentType: request.headers.get("content-type") ?? "application/octet-stream" },
 	});
 	return new Response(null, { status: 204 });
