@@ -20,7 +20,7 @@ const canonical = siteUrl + pageUrl;
 const absUrl = (url: string) => (/^https?:\/\//.test(url) ? url : siteUrl + url);
 
 const pageTitle = meta.title || null;
-const title = pageTitle ? `${pageTitle} — ${site.title}` : site.title;
+const title = pageTitle ? `${pageTitle} | ${site.title}` : site.title;
 const description = meta.description || site.description;
 const ogType = meta.type ?? "website";
 // The site-wide card is made by scripts/gen-og-image.mjs at 1200×630.

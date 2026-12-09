@@ -122,7 +122,7 @@ test("an uncaptioned photo gets a description from date, series and camera", () 
 
 test("an untitled photo is titled by its date; the SEO panel wins", () => {
 	const p = toGalleryPhoto("2026-03-21-x", photo({ title: null }));
-	assert.equal(photoPageMeta(p).title, "Photo from March 21, 2026");
+	assert.equal(photoPageMeta(p).title, "March 21, 2026");
 	assert.equal(shortDate("nope"), "");
 	const m = photoPageMeta(p, { seo: { title: "Custom", description: "Set by hand" } });
 	assert.equal(m.title, "Custom");

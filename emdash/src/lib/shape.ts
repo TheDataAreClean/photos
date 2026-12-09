@@ -256,7 +256,7 @@ export function photoPageMeta(
 	opts: { seriesTitle?: string | null; publishedAt?: string | null; seo?: { title?: string | null; description?: string | null } | null } = {},
 ): PageMeta {
 	const date = shortDate(photo.dateTaken);
-	const title = str(opts.seo?.title) ?? photo.title ?? (date ? `Photo from ${date}` : photo.altText);
+	const title = str(opts.seo?.title) ?? photo.title ?? (date || photo.altText);
 	let description = summary(opts.seo?.description) ?? summary(photo.description);
 	if (!description) {
 		const lead = [photo.title, date].filter(Boolean).join(", ");

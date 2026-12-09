@@ -9,7 +9,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 ## UNRELEASED
 
 **Changed**
-- Per-photo meta tags: the title is the photo's title (else "Photo from <date>"), and the description is the caption (else date, series and camera). `og:image:width` and `og:image:height` are the photo's real size instead of a fixed 1200×630, and `og:image:type`, `og:image:alt`, `twitter:image:alt` and `og:locale` are added. Photo pages also emit `article:published_time`, `article:modified_time`, `article:author`, `article:section` (the series) and `article:tag`. Series pages are shared with their cover photo. A title or description set in the admin's SEO panel overrides the generated one. No location or GPS data is ever read, and the site stays `noindex`.
+- Per-photo meta tags: the title is the photo's title (else its date), joined to the site title with " | ", and the description is the caption (else date, series and camera). `og:image:width` and `og:image:height` are the photo's real size instead of a fixed 1200×630, and `og:image:type`, `og:image:alt`, `twitter:image:alt` and `og:locale` are added. Photo pages also emit `article:published_time`, `article:modified_time`, `article:author`, `article:section` (the series) and `article:tag`. Series pages are shared with their cover photo. A title or description set in the admin's SEO panel overrides the generated one. No location or GPS data is ever read, and the site stays `noindex`.
 
 ---
 
