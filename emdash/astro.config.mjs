@@ -11,6 +11,8 @@ export default defineConfig({
 	output: "server",
 	adapter: cloudflare(),
 	server: { port: 4321 },
+	// The admin lives under /_emdash; /admin is the address people try first.
+	redirects: { "/admin": "/_emdash/admin" },
 	integrations: [
 		react(),
 		emdash({
