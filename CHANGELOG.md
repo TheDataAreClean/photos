@@ -28,6 +28,7 @@ Nothing yet.
 **Changed**
 - Code review: the photo viewer markup is one shared component (`src/components/Lightbox.astro`) instead of two copies, the series-card and chunk-loading helpers moved into `gallery-core.js` instead of three copies, and stale Eleventy comments were removed.
 - Design tokens: the last hardcoded font sizes use `--text-sub` and `--text-xl`, and the grid fade and postcard flip timings are now `--dur-fade`, `--dur-flip` and `--ease-flip`.
+- Feed: captions, tags and camera names are HTML-escaped, so a caption containing `<` or `]]>` can no longer break the feed or inject markup.
 - `/api/originals` streams the upload into R2 instead of buffering up to 40 MB in the Worker, and now answers 411 when the length is missing.
 - Docs: README, APP, CLAUDE, COMMANDS and FUTURE rewritten for EmDash.
 

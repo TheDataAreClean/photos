@@ -45,8 +45,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
 		}
 		if (e.camera || e.lens) {
 			const parts = [
-				e.camera,
-				e.lens,
+				e.camera && esc(e.camera),
+				e.lens && esc(e.lens),
 				e.focalLength35 ? `${e.focalLength35}${e.focalLength ? ` (${e.focalLength})` : ""}` : e.focalLength,
 				e.aperture,
 				e.shutterSpeed,
@@ -61,7 +61,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
 		if (photo.tags.length) {
 			content += `
       <hr>
-      <p><small>🏷️${photo.tags.map((t) => ` #${t}`).join("")}
+      <p><small>🏷️${photo.tags.map((t) => ` #${esc(t)}`).join("")}
       </small></p>`;
 		}
 		return `
@@ -125,7 +125,7 @@ function toParagraphs(text: string | null): string {
 		.split(/\n{2,}/)
 		.map((p) => p.trim())
 		.filter(Boolean)
-		.map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+		.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
 		.join("");
 }
 
