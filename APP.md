@@ -162,7 +162,7 @@ Built in `src/lib/shape.ts` (`photoPageMeta`, `seriesPageMeta`) so they are unit
 
 | Page | Title | Description | Image |
 |---|---|---|---|
-| Photo | Title, else the date; shown as `<title> | Memories | TheDataAreClean` | SEO panel, else caption, else date + series + camera line | Clean display file at its real size, alt from the title; `og:type` is `article` with `article:*` tags |
+| Photo | Title, else the date; shown as `<title> \| Memories \| TheDataAreClean` | SEO panel, else caption, else date + series + camera line | Clean display file at its real size, alt from the title; `og:type` is `article` with `article:*` tags |
 | Series | Series title | SEO panel, else description, else "A series of N photos." | Cover photo (else first) |
 
 Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear in a tag. Never add location or GPS. The site is `noindex`, so none of this is for search. It is for link previews. A per-photo generated 1200×630 card (made in the deploy workflow, since the Worker cannot render images) is an open option, not built.
