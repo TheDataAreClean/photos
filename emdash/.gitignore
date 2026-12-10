@@ -28,3 +28,7 @@ npm-debug.log*
 # Generated monthly by scripts/gen-og-image.mjs; fonts cached by it
 public/og-image.jpg
 .cache/
+
+# Generated in CI by scripts/gen-photo-cards.mjs (and src/lib/og-cards.json, which
+# is committed empty and rewritten there)
+public/og/

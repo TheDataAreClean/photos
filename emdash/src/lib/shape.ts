@@ -253,7 +253,13 @@ export function photoImage(photo: GalleryPhoto): MetaImage | undefined {
  */
 export function photoPageMeta(
 	photo: GalleryPhoto,
-	opts: { seriesTitle?: string | null; publishedAt?: string | null; seo?: { title?: string | null; description?: string | null } | null } = {},
+	opts: {
+		seriesTitle?: string | null;
+		publishedAt?: string | null;
+		seo?: { title?: string | null; description?: string | null } | null;
+		/** The generated link card (src/lib/card-layout.ts), when one matches this photo. */
+		card?: MetaImage;
+	} = {},
 ): PageMeta {
 	const date = shortDate(photo.dateTaken);
 	const title = str(opts.seo?.title) ?? photo.title ?? (date || photo.altText);
@@ -268,7 +274,7 @@ export function photoPageMeta(
 		title,
 		description,
 		type: "article",
-		image: photoImage(photo),
+		image: opts.card ?? photoImage(photo),
 		article: {
 			published: opts.publishedAt ?? photo.dateAdded,
 			modified: photo.sidecarUpdatedAt,
@@ -279,11 +285,11 @@ export function photoPageMeta(
 }
 
 /** Meta for /series/<slug>/: shared with its cover photo (else its first). */
-export function seriesPageMeta(sp: SeriesMeta, members: GalleryPhoto[]): PageMeta {
+export function seriesPageMeta(sp: SeriesMeta, members: GalleryPhoto[], card?: MetaImage): PageMeta {
 	const cover = members.find((p) => p.id === sp.coverPhoto) ?? members[0];
 	const count = `${members.length} photo${members.length === 1 ? "" : "s"}`;
-	const image = cover ? photoImage(cover) : undefined;
-	if (image) image.alt = `${sp.title}: ${cover.altText}`;
+	const image = card ?? (cover ? photoImage(cover) : undefined);
+	if (image && !card) image.alt = `${sp.title}: ${cover.altText}`;
 	return {
 		title: sp.title,
 		description: summary(sp.description) ?? `A series of ${count}.`,
