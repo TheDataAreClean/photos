@@ -1,6 +1,8 @@
 name: EmDash deploy
 
 # Deploys emdash/ to Cloudflare Workers (needs the CLOUDFLARE_* secrets).
+# Also started by the Memories plugin whenever a photo or series is published
+# (workflow_dispatch through the GitHub API), so the new link card is made.
 # Runs by hand, and monthly so the OG image (generated at build time from the
 # live photos) picks a fresh set. The per-photo link cards are regenerated on every deploy.
 on:
@@ -10,7 +12,9 @@ on:
 
 concurrency:
   group: emdash-deploy
-  cancel-in-progress: true
+  # Publishing starts a deploy, so deploys queue instead of cancelling one that is
+  # already running (a cancelled `wrangler deploy` could be left half done).
+  cancel-in-progress: false
 
 jobs:
   deploy:

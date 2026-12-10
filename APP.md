@@ -39,7 +39,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
 | `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages |
-| `plugins/memories/` | Admin plugin: photo upload widget, EXIF auto-fill on save |
+| `plugins/memories/` | Admin plugin: photo upload widget, EXIF auto-fill on save, deploy on publish (`src/deploy.ts`) |
 | `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
 | `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |
 | `tests/*.spec.mjs` | `node --test` unit tests: EXIF formatting, gallery shaping |
@@ -171,6 +171,8 @@ Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear 
 Each photo and series has a generated 1200×630 card used as its `og:image`, in the monthly card's style (12px cream print border, vignette, IBM Plex Sans and Schoolbell). `scripts/gen-photo-cards.mjs` draws them in the deploy workflow into `public/og/photos/<slug>.jpg` and `public/og/series/<slug>.jpg` (git-ignored, like `og-image.jpg`), because the Worker cannot render images. Layout and tilt come from `src/lib/card-layout.ts`: landscape photos print right with text left, portrait photos either side, square photos left, tilt from a hash of the slug.
 
 The script also rewrites `src/lib/og-cards.json` (committed empty): a signature per card built from its title, date or series name, camera line, shape and thumbnail URL. A page uses its card only when the signature still matches, with `?v=<signature>` on the URL so previews refresh. A photo added or edited after the last deploy shares the photo itself until the next deploy. Don't commit changes to `og-cards.json`.
+
+**Deploy on publish.** `plugins/memories` has a `content:afterPublish` hook (`src/deploy.ts`): publishing a photo or series starts the deploy workflow through the GitHub API (`workflow_dispatch`), so the card is ready a few minutes later. It needs a fine-grained GitHub token, this repository only with *Actions: Read and write*, saved in the admin under the Memories plugin settings (stored encrypted). With no token it does nothing, and a failure never blocks publishing. The plugin may reach only `api.github.com`. Deploys queue (`cancel-in-progress: false`), so a second publish waits for the first instead of cancelling a running `wrangler deploy`. Edits to an already published photo don't start a deploy; its card falls back to the photo until the next deploy.
 
 ## Monthly OG image
 
