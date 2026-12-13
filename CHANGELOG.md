@@ -8,7 +8,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
-Nothing yet.
+- Chore: pull requests are checked (unit tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc` for every workflow; `.editorconfig` records the indent per file type
 
 ---
 

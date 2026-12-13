@@ -1,0 +1,19 @@
+# Site standard R1: one grouped PR a month for npm packages and one for
+# GitHub Actions. After an EmDash or dependency bump, the PR check reads the
+# Worker size (it must stay under 3 MiB gzipped on Workers Free).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /emdash
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

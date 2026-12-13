@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test tests/*.spec.mjs",
+    "check:size": "scripts/check-worker-size.sh",
     "gen:og": "node scripts/gen-og-image.mjs"
   },
   "dependencies": {
