@@ -13,6 +13,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - Update: photo files are filed in media-library folders ("Photos", "Photos: download copies", "Photos: thumbnails"); "Tidy existing uploads" moves older ones
 - Update: large photos upload faster: the thumbnail is made from the resized image, and the original uploads alongside the two copies instead of after them
 - Update: choosing a photo fills the form's blank title and camera fields straight away
+- Perf: Smart Placement is on, so the Worker runs near the D1 database (North America) instead of near the editor; the admin makes several database calls per request and each one crossed an ocean from India
 - Update: the Atom feed lists the latest 50 entries (was 15)
 - Add: bulk upload shows a progress bar per photo with a Retry link, and can add the same tags and caption to all saved photos
 - Add: a **Photo order** panel on a series' edit page (drag or arrows) and a **Latest uploads** widget on the dashboard
