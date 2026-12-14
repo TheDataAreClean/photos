@@ -38,7 +38,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/pages/api/originals.ts` | Signed-in-only upload of the raw original into the private bucket |
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
-| `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages |
+| `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages; security headers on every response (`src/lib/headers.ts`) |
 | `plugins/memories/` | Admin plugin: photo upload widget, EXIF auto-fill on save |
 | `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
 | `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |

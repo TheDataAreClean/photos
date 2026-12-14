@@ -8,6 +8,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+- chore: every response carries security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and a CSP that limits framing, `<base>`, plugins and form targets; scripts and styles are not restricted yet) from `src/middleware.ts` and `src/lib/headers.ts`; three unit tests
 - docs: the working rules are in `AGENTS.md`, the cross-tool convention; `CLAUDE.md` imports it (`@AGENTS.md`) and holds only Claude-specific notes
 - docs: CLAUDE.md follows the site standard's shape (quick facts, before you push, traps, triggers, constraints, standard, releases); the pre-push checklist and release steps move to `.claude/skills/release/SKILL.md`; release headings read `## date (vX.Y.Z)`; `scripts/release-notes.sh` prints a version's block as GitHub release notes
 - Chore: pull requests are checked (unit tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc` for every workflow; `.editorconfig` records the indent per file type

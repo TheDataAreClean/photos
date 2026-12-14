@@ -95,7 +95,7 @@ emdash/src/layouts/Base.astro     HTML shell, meta/OG tags, feed autodiscovery
 emdash/src/pages/                 index, photos/[slug], series/[slug], data/[chunk].json, feed.xml, api/originals
 emdash/src/components/Lightbox.astro  Photo viewer markup shared by index and series pages
 emdash/src/lib/gallery.ts         Loads content into the shape the front-end scripts read
-emdash/src/middleware.ts          Caching headers, sitemaps off
+emdash/src/middleware.ts          Caching and security headers, sitemaps off
 emdash/plugins/memories/          Upload widget (GPS strip, watermark) and EXIF auto-fill
 emdash/public/styles/base.css     Design tokens — all CSS custom properties
 emdash/public/scripts/            gallery, lightbox, stack, view-toggle, series-overlay
