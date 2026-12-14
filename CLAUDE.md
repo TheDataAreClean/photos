@@ -1,6 +1,6 @@
 # CLAUDE.md — Memories Gallery
 
-Operating manual for Claude. Architecture lives in [APP.md](APP.md). Commands live in [COMMANDS.md](COMMANDS.md).
+Operating manual for Claude. Architecture: [APP.md](APP.md). Commands: [COMMANDS.md](COMMANDS.md). Releases and the full pre-push checklist: [the release skill](.claude/skills/release/SKILL.md).
 
 ---
 
@@ -116,42 +116,24 @@ emdash/scripts/gen-og-image.mjs   Monthly OG image
 
 ---
 
-## Pre-push checklist
+## Standard
 
-- [ ] `cd emdash && npm test` — all unit tests pass
-- [ ] `npm run build` — no errors
-- [ ] Browser console clean — no JS errors, no 404s
-- [ ] Gallery grid loads, masonry correct at desktop + mobile
-- [ ] Lightbox opens (desktop: FLIP zoom; mobile: fade), prev/next/close, keyboard nav
-- [ ] Lightbox close when card is off-screen: zoom-out fade (no squish/stretch)
-- [ ] Infinite scroll loads the next chunk when there are more than 60 photos
-- [ ] Per-photo pages load at `/photos/<slug>/`
-- [ ] View toggle visible bottom-right, all three buttons work
-- [ ] Grid ↔ stack switch persists across reload; shuffle works and toggles off cleanly
-- [ ] Stack view: prev/next, keyboard ← →, swipe; counter reads `N / Total` and updates as chunks load
-- [ ] Card flip (postcard back) works in grid and stack view
-- [ ] Mobile: touch targets ≥ 44px, flip button visible without hover, swipe works
-- [ ] `/feed.xml` opens cleanly and shows 15 entries
-- [ ] Series folder card renders in the grid and opens the series overlay; closing restores focus; clicking a photo opens the lightbox
-- [ ] Series page loads at `/series/<slug>/`
-- [ ] If the upload widget changed: add a test photo with location on, and confirm the stored copy has no GPS, has the watermark, and the EXIF fields filled
-- [ ] If dependencies changed: Worker still under 3 MB gzip
+This site follows the shared site standard (the `site-standard` skill: rule ids D, T, C, U, P, A, S, Q, R, V, B). Opt-outs:
+
+- None yet.
 
 ---
 
-## Release workflow
+## Before you push
 
-```sh
-git tag -a v1.2.3 -m "Brief description"
-git push origin v1.2.3
-```
+- `cd emdash && npm test`, `npm run build` and `npm run check:size` pass (the pull request check runs all three)
+- Browser console clean on the golden path; the rest of the checklist is in [the release skill](.claude/skills/release/SKILL.md)
 
-| Part | When to increment |
-|---|---|
-| MAJOR | Visual redesign or change in site concept |
-| MINOR | New feature |
-| PATCH | Bug fix, docs update, config/CI change |
+---
 
-**Commit convention:** `{Type}: {description}` — types: `Add` `Fix` `Update` `Refactor` `Docs` `Chore`
+## Releases
 
-**Never tag content changes.** Move UNRELEASED entries in [CHANGELOG.md](CHANGELOG.md) to a dated version block on each release.
+Semver per [CHANGELOG.md](CHANGELOG.md); every version gets an annotated tag and a GitHub release whose notes are its CHANGELOG block. Never tag content changes. Steps: [the release skill](.claude/skills/release/SKILL.md).
+
+**Commit convention:** `{Type}: {description}` — types: `Add` `Fix` `Update` `Refactor` `Docs` `Chore`.
+

@@ -51,3 +51,4 @@ Sign in at `/_emdash/admin`, open Photos, add a new entry and choose the image. 
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [FUTURE.md](FUTURE.md) | Ideas backlog |
 | [CLAUDE.md](CLAUDE.md) | Operating instructions for Claude |
+| [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md) | Pre-push checklist and release steps |

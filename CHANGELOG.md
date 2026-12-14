@@ -8,11 +8,12 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+- docs: CLAUDE.md follows the site standard's shape (quick facts, before you push, traps, triggers, constraints, standard, releases); the pre-push checklist and release steps move to `.claude/skills/release/SKILL.md`; release headings read `## date (vX.Y.Z)`; `scripts/release-notes.sh` prints a version's block as GitHub release notes
 - Chore: pull requests are checked (unit tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc` for every workflow; `.editorconfig` records the indent per file type
 
 ---
 
-## 2026-12-09 — v5.0.0
+## 2026-12-09 (v5.0.0)
 
 **Breaking**
 - **Migrated to EmDash.** The gallery now runs on EmDash CMS (Astro) on Cloudflare Workers, D1 and R2 at photos.thedataareclean.com, replacing the Eleventy build and GitHub Pages. Photos and captions are edited in the admin at `/_emdash/admin` (passkey sign-in); content lives in the database and R2, not in git. Design, scripts, feed and photo URLs are unchanged, and old `/photos/<id>@800.webp` and `@2400.avif` image URLs redirect to the new media files.
@@ -34,20 +35,20 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-09-02 — v4.0.1
+## 2026-09-02 (v4.0.1)
 
 - **Fix:** Sveltia CMS `/admin` now shows real photo thumbnails. New `image:` sidecar frontmatter field (the published `/photos/{id}@800.webp` thumbnail URL, deterministic from filename) wired into `sidecarStub()`/`backfillExifLines()` the same way EXIF fields are, plus a one-off backfill across all 112 existing sidecars. Previously the CMS had no working image at all — the caption body's `![](../local/{id}.jpg)` embed is unreachable from Sveltia since `local/` is gitignored.
 - **Fix:** `config.yml`'s per-collection `slug:` option must be a string template, not an object — the site-wide `encoding`/`clean_accents` object belongs at the top level instead (moved there). Sveltia rejected both collections with "The slug option must be a string" until this was corrected.
 
 ---
 
-## 2026-09-02 — v4.0.0
+## 2026-09-02 (v4.0.0)
 
 - **Add:** Sveltia CMS admin UI at `/admin` for editing photo sidecars and series metadata from a browser, without touching files directly. Commits straight to `main`, authenticated via GitHub OAuth through the shared `sveltia-cms-auth` Cloudflare Worker (same one `musings` uses — see APP.md). Scoped to editing existing `sidecars/*.md`/`series/*.md` only; new photos still go through `local/` → R2 → auto-rename as before.
 
 ---
 
-## 2026-08-31 — v3.0.0
+## 2026-08-31 (v3.0.0)
 
 **Breaking**
 - **Glass retired as a data source entirely — one unified `local.js` pipeline now, no more third-party CDN dependency.** `build/sources/glass.js` and five supporting scripts deleted; `config.js`'s `glass:` block, `deploy.yml`'s Glass CI steps/weekly cron/`GLASS_TOKEN`, and the "Glass" link button in the UI all removed. The 112 Glass originals were copied into `local/` and now flow through the same pipeline as everything else.
@@ -75,7 +76,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-08-03 — v2.3.0
+## 2026-08-03 (v2.3.0)
 
 - add: `src/robots.txt` (passthrough-copied to `dist/robots.txt`) disallows all crawlers, with named entries for GPTBot, ClaudeBot, Google-Extended, CCBot, and other AI training/retrieval bots — site is not meant to be indexed or used for LLM training
 - add: `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` in `base.njk` head, applied to every page
@@ -84,19 +85,19 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-08-02 — v2.2.8
+## 2026-08-02 (v2.2.8)
 
 - fix: `local/*` added to `.gitignore` (keeping `local/.gitkeep`) — original source photos carry unstripped GPS/EXIF before the build pipeline processes them; a broad `git add` could otherwise commit raw location data to this public repo
 
 ---
 
-## 2026-08-01 — v2.2.7
+## 2026-08-01 (v2.2.7)
 
 - fix: `fetchGlass()` in `glass.js` now creates `.cache/` before writing `glass-raw.json` — cold-cache CI runs (no prior `actions/cache` hit) failed the "Sync Glass API" step with `ENOENT` and aborted the whole deploy before Build/Upload/Deploy could run
 
 ---
 
-## 2026-06-19 — v2.2.6
+## 2026-06-19 (v2.2.6)
 
 - perf: non-critical CSS (`lightbox.css`, `photo-page.css`, `stack.css`, `series.css`) and Google Fonts now loaded async via `rel="preload" as="style"` with `<noscript>` fallbacks — reduces render-blocking resources
 - fix: `cardForIndex()` live DOM lookup in `lightbox.js` replaces stale `cardEls[]` array snapshot
@@ -109,7 +110,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - refactor: `config.js` validates `SITE_URL` against http/https protocol before using it
 - fix: `gallery.js` warns on missing `#gallery-root` instead of silently failing
 
-## 2026-06-19 — v2.2.5
+## 2026-06-19 (v2.2.5)
 
 - fix: background changed from wood-grain desk surface (`#251108` + SVG texture) to plain dark (`#111`) — safe-area zones (Dynamic Island, Liquid Glass browser bar) now fill naturally via `html { background-color: var(--bg) }` with no overlay required
 - fix: `theme-color` set to `#000` — controls iOS status bar / Dynamic Island chrome colour
@@ -120,51 +121,51 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-06-14 — v2.2.3
+## 2026-06-14 (v2.2.3)
 
 - chore: drift sweep renamed to `scripts/sweep-glass-drift.js` and extended to also check tags — flags Glass categories added after the sidecar's `tags:` were set, same non-blocking `::warning::` pattern as description drift
 
 ---
 
-## 2026-06-14 — v2.2.2
+## 2026-06-14 (v2.2.2)
 
 - chore: `scripts/sweep-glass-descriptions.js` runs on the weekly scheduled CI build — compares each sidecar's description body against Glass's current description and emits a non-blocking `::warning::` annotation if they've drifted (sidecar bodies are authoritative and never auto-overwritten)
 
 ---
 
-## 2026-06-14 — v2.2.1
+## 2026-06-14 (v2.2.1)
 
 - chore: bump `actions/upload-pages-artifact` from v3 to v5 — v3 runs on Node.js 20, which GitHub Actions deprecates June 16, 2026
 
 ---
 
-## 2026-06-14 — v2.2.0
+## 2026-06-14 (v2.2.0)
 
 - feat: Atom feed entries restructured for scanability — `<hr>` separators between description, capture date, camera/lens, and tags sections; 📆/📷/🏷️ icons on each section; tags now also rendered as visible `#tag` text (previously only `<category>` XML elements)
 - chore: one-time script (`scripts/strip-title-periods.js`) to strip trailing periods from older auto-generated sidecar titles, matching the v2.0.0 title-generation change (text before first period, not first word)
 
 ---
 
-## 2026-06-14 — v2.1.1
+## 2026-06-14 (v2.1.1)
 
 - perf: Glass grid thumbnails now generated locally as `{id}@thumb.webp` (800px, q85, ~150KB avg) from the same cached original used for watermarking, instead of hotlinking Glass CDN's `image828x0` preset (400–630KB) — ~3.2x smaller, served same-origin
 
 ---
 
-## 2026-06-14 — v2.1.0
+## 2026-06-14 (v2.1.0)
 
 - feat: Glass `categories` are now pulled into `photo.tags` automatically, surfacing as `<category>` entries in the Atom feed
 - feat: sidecar `tags:` field — auto-backfilled from Glass categories for existing photos and pre-filled for new ones; once present, the sidecar value is authoritative (same override pattern as `description`/`overrideExif`) and future Glass category changes won't overwrite it
 
 ---
 
-## 2026-06-14 — v2.0.1
+## 2026-06-14 (v2.0.1)
 
 - fix: series folder card's peek images now get `loading="eager"` + `fetchpriority="high"` when the folder lands in the first 4 grid slots, matching the priority regular cards already get — fixes slow-loading folder previews above the fold
 
 ---
 
-## 2026-06-14 — v2.0.0
+## 2026-06-14 (v2.0.0)
 
 - feat: series support — `series/*.md` files define a series (title, description, cover photo); photo sidecars tagged with `series:` + `seriesOrder:` fields
 - feat: series folder card in the masonry grid — manila folder aesthetic with peeking photo prints; collapses all photos from a series into one card
@@ -183,13 +184,13 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-05-09 — v1.4.2
+## 2026-05-09 (v1.4.2)
 
 - infra: weekly Monday CI cron to pick up Glass edits and new photos; scheduled runs skip deploy when no sidecars changed
 
 ---
 
-## 2026-04-24 — v1.4.1
+## 2026-04-24 (v1.4.1)
 
 - fix: photo permalink pages now centred on wide screens (`margin: 0 auto`)
 - fix: photo permalink pages missing meta-toggle — layout now matches lightbox (open by default, collapsible)
@@ -200,7 +201,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-24 — v1.4.0
+## 2026-04-24 (v1.4.0)
 
 - feat: Atom feed at `/feed.xml` — 15 most recent photos, watermarked images, full description, EXIF line, "Captured [date]"
 - feat: feed `<updated>` tracks sidecar file mtime — editing a description re-surfaces the entry in readers
@@ -210,7 +211,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-05 — v1.3.2
+## 2026-04-05 (v1.3.2)
 
 - docs: OG image font download strategy documented in CLAUDE.md
 - docs: CI system fonts trap — `@napi-rs/canvas` invisible text without `fonts-open-sans fonts-liberation`
@@ -219,14 +220,14 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-05 — v1.3.1
+## 2026-04-05 (v1.3.1)
 
 - fix: build reliability — error handling improvements across the pipeline
 - infra: GitHub Actions caching for `.cache/` directory
 
 ---
 
-## 2026-04-05 — v1.3.0
+## 2026-04-05 (v1.3.0)
 
 - feat: monthly OG image generation (`build/og-image.js`) — 6 layout templates, deterministic monthly seed, `@napi-rs/canvas`
 - feat: stacked-prints favicon — variant 4 fixed design, pre-rendered to `src/images/`, copied at build time
@@ -234,7 +235,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-05 — v1.2.7
+## 2026-04-05 (v1.2.7)
 
 - fix: safe-area edge fades (`.fade-top` / `.fade-bottom`) — two `position: fixed` elements, `z-index: 40`
 - fix: all `:hover` rules wrapped in `@media (hover: hover)` — prevents iOS sticky-hover bug
@@ -243,7 +244,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-04 — v1.2.6
+## 2026-04-04 (v1.2.6)
 
 - fix: mobile lightbox alignment
 - fix: Dynamic Island tint — `theme-color` darkened to match vignette edges
@@ -251,14 +252,14 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-04 — v1.2.5
+## 2026-04-04 (v1.2.5)
 
 - fix: mobile lightbox centering
 - fix: scroll compositing artifacts
 
 ---
 
-## 2026-04-04 — v1.2.4
+## 2026-04-04 (v1.2.4)
 
 - perf: image preloading — adjacent photos on navigation, `pointerenter` on grid cards, `loading="eager"` + `fetchpriority="high"` on first 4 cards
 - perf: `decoding="async"` on card images
@@ -270,7 +271,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-04-01 — v1.2.3
+## 2026-04-01 (v1.2.3)
 
 - update: Glass slug derived from first word of description only — shorter, cleaner URLs
 - update: sidecar body auto-strips the repeated title prefix on stub creation
@@ -280,7 +281,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-31 — v1.2.2
+## 2026-03-31 (v1.2.2)
 
 - fix: `viewport-fit=cover` restored so wood grain and vignette fill safe zones
 - fix: lightbox mobile photo overflow
@@ -289,7 +290,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-31 — v1.2.1
+## 2026-03-31 (v1.2.1)
 
 - design: easing tokens updated
 - fix: wrap nav on small screens
@@ -298,7 +299,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-31 — v1.2.0
+## 2026-03-31 (v1.2.0)
 
 - design: FAB view toggle refined — bare icon buttons, no labels, no background
 - fix: swipe gesture reliability
@@ -307,7 +308,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-31 — v1.1.1
+## 2026-03-31 (v1.1.1)
 
 - design: lightbox info panel layout
 - design: card tilt refinements
@@ -316,7 +317,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-31 — v1.1.0
+## 2026-03-31 (v1.1.0)
 
 - feat: stack view — one photo at a time, WAAPI exit/enter transitions (~350ms), swipe, keyboard ← →
 - feat: stack chunk proximity trigger — fetches next chunk when within 5 photos of loaded count
@@ -326,7 +327,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ---
 
-## 2026-03-29 — v1.0.0
+## 2026-03-29 (v1.0.0)
 
 - feat: Eleventy 3.x gallery with GitHub Pages deploy workflow
 - feat: masonry grid with JS layout, infinite scroll (60-photo chunks via `IntersectionObserver`)

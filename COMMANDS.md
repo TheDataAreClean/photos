@@ -43,12 +43,15 @@ Repository settings the workflows use:
 
 ## Release tagging
 
+The version bump and changelog move ship inside the release PR; the tag comes after it merges. Full steps: [the release skill](.claude/skills/release/SKILL.md).
+
 ```sh
-git tag -a v1.2.3 -m "Brief description"
-git push origin v1.2.3
+git checkout main && git pull
+git tag -a vX.Y.Z <merge-sha> -m "vX.Y.Z" && git push origin vX.Y.Z
+gh release create vX.Y.Z --title vX.Y.Z --notes-file <(scripts/release-notes.sh X.Y.Z) --latest
 ```
 
-Never tag content changes. See [CHANGELOG.md](CHANGELOG.md) for version bump rules.
+`scripts/release-notes.sh X.Y.Z` (repo root) prints one version's CHANGELOG block. Never tag content changes. See [CHANGELOG.md](CHANGELOG.md) for version bump rules.
 
 ---
 
