@@ -79,14 +79,19 @@ export const GET: APIRoute = async ({ url, locals }) => {
   </entry>`;
 	}
 
+	// The feed's own timestamp sits first: the newest change among its entries,
+	// or now when the gallery is empty (an empty <updated> is invalid Atom).
+	const stamps = feedPhotos.map((p) => laterDate(p.dateAdded, p.sidecarUpdatedAt)).filter((d) => d > "1971");
+	const feedUpdated = stamps.reduce((a, b) => (a > b ? a : b), "") || new Date().toISOString();
+
 	const xml = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
+  <updated>${feedUpdated}</updated>
   <id>${siteUrl}/feed.xml</id>
   <title>${esc(site.title)}</title>
   <subtitle>${esc(site.description)}</subtitle>
   <link href="${siteUrl}/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="${siteUrl}/" rel="alternate" type="text/html"/>
-  <updated>${rfc3339(feedPhotos[0]?.dateAdded ?? null)}</updated>
   <author>
     <name>Arpit</name>
     <uri>${siteUrl}</uri>

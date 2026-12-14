@@ -31,6 +31,7 @@ export function createPlugin() {
 		},
 		admin: {
 			entry: "memories-plugin/admin",
+			pages: [{ path: "/upload", label: "Upload photos" }],
 			fieldWidgets: [{ name: "photo-upload", label: "Photo upload", fieldTypes: ["image"] }],
 		},
 	});
