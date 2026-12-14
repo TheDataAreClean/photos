@@ -22,7 +22,7 @@ description: Pre-push checklist and release workflow (version bump, changelog, t
 - [ ] Stack view: prev/next, keyboard ← →, swipe; counter reads `N / Total` and updates as chunks load
 - [ ] Card flip (postcard back) works in grid and stack view
 - [ ] Mobile: touch targets ≥ 44px, flip button visible without hover, swipe works
-- [ ] `/feed.xml` opens cleanly and shows 15 entries
+- [ ] `/feed.xml` opens cleanly and shows up to 50 entries
 - [ ] Series folder card renders in the grid and opens the series overlay; closing restores focus; clicking a photo opens the lightbox
 - [ ] Series page loads at `/series/<slug>/`
 - [ ] If the upload widget changed: add a test photo with location on, and confirm the stored copy has no GPS, has the watermark, and the EXIF fields filled

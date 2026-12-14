@@ -12,6 +12,8 @@
 import * as React from "react";
 
 import { BulkUploadPage } from "./bulk.js";
+import { LatestUploadsWidget } from "./latest-widget.js";
+import { SeriesOrderPanel } from "./series-order-panel.js";
 import { SeriesPanel } from "./series-panel.js";
 import { EXIF_KEYS, type PhotoExif } from "./exif.js";
 import { type ImageValue, explain, uploadPhoto } from "./upload.js";
@@ -211,4 +213,9 @@ export const pages = {
 
 export const contentEditorPanels = [
 	{ id: "series", title: "Series", component: SeriesPanel, collections: ["photos"], order: 10 },
+	{ id: "photo-order", title: "Photo order", component: SeriesOrderPanel, collections: ["series"], order: 10 },
 ];
+
+export const widgets = {
+	latest: LatestUploadsWidget,
+};

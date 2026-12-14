@@ -23,7 +23,7 @@ Operating manual for AI agents and contributors (Claude Code reads it through CL
 - Run the dev server and check the browser console — no JS errors, no 404s
 - Test the golden path: grid loads → lightbox opens → prev/next/close → per-photo page loads → series folder opens
 - Check mobile at 375px width and desktop at 1280px
-- If touching the feed: open `/feed.xml` and verify 15 entries and valid XML
+- If touching the feed: open `/feed.xml` and verify up to 50 entries and valid XML
 - If touching dependencies or the admin: check the Worker size (see Common traps)
 
 Merging to `main` does **not** deploy. After merging a code change, run Actions → EmDash deploy.

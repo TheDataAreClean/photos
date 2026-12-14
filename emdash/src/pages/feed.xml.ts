@@ -3,13 +3,13 @@ import { getSiteSettings } from "emdash";
 
 import { loadGallery, site, type GalleryPhoto } from "../lib/gallery";
 
-// Atom feed: latest 15, each series collapsed to its opening photo.
+// Atom feed: latest 50, each series collapsed to its opening photo.
 export const GET: APIRoute = async ({ url, locals }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = (settings?.url || url.origin).replace(/\/$/, "");
 	const { photos } = await loadGallery({ fresh: !!locals.user });
 
-	const feedPhotos = photos.filter((p) => !p.series || p.seriesOrder === 1).slice(0, 15);
+	const feedPhotos = photos.filter((p) => !p.series || p.seriesOrder === 1).slice(0, 50);
 
 	const abs = (u: string) => (/^https?:\/\//.test(u) ? u : siteUrl + u);
 	const entries = feedPhotos.map((p) => (p.series ? seriesEntry(p) : photoEntry(p))).join("");

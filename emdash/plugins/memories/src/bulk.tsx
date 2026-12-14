@@ -21,9 +21,10 @@ import * as React from "react";
 
 import { ensureFolders, explain, FOLDER_NAMES, uploadPhoto } from "./upload.js";
 import { addToSeries } from "./series.js";
+import { addTags, parseTags, setCaption } from "./terms.js";
 
 type Row = { id: string; title: string | null };
-type Job = { file: File; state: "waiting" | "working" | "done" | "failed"; note?: string; id?: string };
+type Job = { file: File; state: "waiting" | "working" | "done" | "failed"; note?: string; id?: string; step?: number };
 
 const slugify = (s: string) =>
 	s
@@ -51,6 +52,10 @@ export function BulkUploadPage() {
 	const [running, setRunning] = React.useState(false);
 	const [summary, setSummary] = React.useState<string>();
 	const [tidy, setTidy] = React.useState<string>();
+	const [tags, setTags] = React.useState("");
+	const [caption, setCaptionText] = React.useState("");
+	const [applying, setApplying] = React.useState(false);
+	const [batchNote, setBatchNote] = React.useState<string>();
 	const input = React.useRef<HTMLInputElement>(null);
 
 	React.useEffect(() => {
@@ -69,18 +74,22 @@ export function BulkUploadPage() {
 	const patch = (file: File, change: Partial<Job>) =>
 		setJobs((cur) => cur.map((j) => (j.file === file ? { ...j, ...change } : j)));
 
-	const start = async () => {
-		const todo = jobs.filter((j) => j.state === "waiting" || j.state === "failed");
+	const start = async (only?: Job) => {
+		const todo = only ? [only] : jobs.filter((j) => j.state === "waiting" || j.state === "failed");
 		if (!todo.length) return;
 		if (target === NEW && !newTitle.trim()) return;
 		setRunning(true);
 		setSummary(undefined);
 		const saved: (string | undefined)[] = [];
 		const run = async (job: Job, at: number) => {
-			patch(job.file, { state: "working", note: "Uploading…" });
+			patch(job.file, { state: "working", note: "Starting…", step: 0 });
 			try {
 				const { value, exif } = await uploadPhoto(job.file, {
-					onStep: (s) => patch(job.file, { note: { exif: "Reading EXIF…", process: "Preparing…", upload: "Uploading…" }[s] }),
+					onStep: (s) =>
+						patch(job.file, {
+							note: { exif: "Reading EXIF…", process: "Preparing…", upload: "Uploading…" }[s],
+							step: { exif: 1, process: 2, upload: 3 }[s],
+						}),
 				});
 				const title = titleFrom(job.file.name);
 				const slug = [exif.date_taken?.slice(0, 10), slugify(title)].filter(Boolean).join("-");
@@ -107,7 +116,7 @@ export function BulkUploadPage() {
 					throw cause;
 				}
 				saved[at] = item.id;
-				patch(job.file, { state: "done", note: undefined, id: item.id });
+				patch(job.file, { state: "done", note: undefined, id: item.id, step: 4 });
 			} catch (cause) {
 				patch(job.file, { state: "failed", note: explain(cause) });
 			}
@@ -146,6 +155,21 @@ export function BulkUploadPage() {
 		}
 		setSummary(`${ids.length} of ${todo.length} photos saved${publish ? " and published" : " as drafts"}.${tail}`);
 		setRunning(false);
+	};
+
+	const applyBatch = async () => {
+		const ids = jobs.flatMap((j) => (j.state === "done" && j.id ? [j.id] : []));
+		setApplying(true);
+		setBatchNote(undefined);
+		try {
+			await addTags(ids, parseTags(tags));
+			if (caption.trim()) await setCaption(ids, caption);
+			setBatchNote(`Updated ${ids.length} photo${ids.length === 1 ? "" : "s"}.`);
+		} catch (cause) {
+			setBatchNote(explain(cause));
+		} finally {
+			setApplying(false);
+		}
 	};
 
 	const tidyLibrary = async () => {
@@ -249,21 +273,31 @@ export function BulkUploadPage() {
 			{jobs.length ? (
 				<ul className="grid gap-1 text-sm" aria-live="polite">
 					{jobs.map((j) => (
-						<li key={j.file.name + j.file.size + j.file.lastModified} className="flex items-baseline justify-between gap-3">
-							<span className="truncate">{j.file.name}</span>
-							<span className={j.state === "failed" ? "text-kumo-danger" : "text-kumo-subtle"}>
-								{j.state === "done" ? (
-									<a className="underline" href={`/_emdash/admin/content/photos/${j.id}`}>
-										Saved · edit
-									</a>
-								) : j.state === "failed" ? (
-									j.note
-								) : j.state === "working" ? (
-									j.note
-								) : (
-									"Waiting"
-								)}
-							</span>
+						<li key={j.file.name + j.file.size + j.file.lastModified} className="grid gap-1">
+							<div className="flex items-baseline justify-between gap-3">
+								<span className="truncate">{j.file.name}</span>
+								<span className={j.state === "failed" ? "text-kumo-danger" : "text-kumo-subtle"}>
+									{j.state === "done" ? (
+										<a className="underline" href={`/_emdash/admin/content/photos/${j.id}`}>
+											Saved · edit
+										</a>
+									) : j.state === "failed" ? (
+										<>
+											{j.note}{" "}
+											<button type="button" className="underline" disabled={running} onClick={() => void start(j)}>
+												Retry
+											</button>
+										</>
+									) : j.state === "working" ? (
+										j.note
+									) : (
+										"Waiting"
+									)}
+								</span>
+							</div>
+							{j.state === "working" || j.state === "done" ? (
+								<progress className="h-1 w-full" max={4} value={j.step ?? 0} aria-label={`Progress for ${j.file.name}`} />
+							) : null}
 						</li>
 					))}
 				</ul>
@@ -285,6 +319,31 @@ export function BulkUploadPage() {
 				) : null}
 			</div>
 			{summary ? <p role="status">{summary}</p> : null}
+
+			{jobs.some((j) => j.state === "done") ? (
+				<div className="grid gap-2 rounded-lg border border-kumo-line p-3 text-sm">
+					<h2 className="text-base font-medium">Tags and caption for the saved photos</h2>
+					<label className="grid gap-1">
+						Tags (comma-separated, added to each photo)
+						<input className="rounded border border-kumo-line bg-transparent p-2" value={tags} onChange={(e) => setTags(e.target.value)} />
+					</label>
+					<label className="grid gap-1">
+						Caption (the same for each photo; leave empty to keep as is)
+						<textarea className="rounded border border-kumo-line bg-transparent p-2" rows={3} value={caption} onChange={(e) => setCaptionText(e.target.value)} />
+					</label>
+					<div className="flex items-center gap-3">
+						<button
+							type="button"
+							className="rounded border border-kumo-line px-3 py-2"
+							disabled={applying || (!tags.trim() && !caption.trim())}
+							onClick={() => void applyBatch()}
+						>
+							{applying ? "Applying…" : "Apply"}
+						</button>
+						{batchNote ? <span role="status">{batchNote}</span> : null}
+					</div>
+				</div>
+			) : null}
 
 			<hr className="border-kumo-line" />
 			<div className="grid gap-2 text-sm">

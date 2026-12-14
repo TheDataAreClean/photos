@@ -56,3 +56,23 @@ export async function removeFromSeries(seriesId: string, photoId: string) {
 		before,
 	);
 }
+
+/** Save a new order for a series' photos (every id must already be in it). */
+export async function reorderSeries(seriesId: string, ids: string[]) {
+	const before = await seriesPhotoIds(seriesId);
+	if (ids.length !== before.length || ids.some((id) => !before.includes(id)))
+		throw new Error("The series changed in the meantime. Reload the page and try again.");
+	await setPhotos(seriesId, ids, before);
+}
+
+/** The photos of a series with titles, in order. */
+export async function seriesPhotos(seriesId: string) {
+	const out: { id: string; title: string | null }[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await fetchReferenceChildren("series", seriesId, SERIES_RELATION, cursor ? { cursor } : {});
+		out.push(...page.children.map((c) => ({ id: c.id, title: c.title })));
+		cursor = page.nextCursor;
+	} while (cursor);
+	return out;
+}
