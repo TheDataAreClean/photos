@@ -1,6 +1,6 @@
 # COMMANDS.md — Memories Gallery
 
-All commands, copy-paste ready. Run them from `emdash/` unless noted. See [CLAUDE.md](CLAUDE.md) for when to use each.
+All commands, copy-paste ready. Run them from `emdash/` unless noted. See [AGENTS.md](AGENTS.md) for when to use each.
 
 ---
 

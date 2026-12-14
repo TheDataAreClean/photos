@@ -1,6 +1,6 @@
 # APP.md — Memories Gallery
 
-Architecture reference. Factual, no opinion. See [CLAUDE.md](CLAUDE.md) for operating instructions.
+Architecture reference. Factual, no opinion. See [AGENTS.md](AGENTS.md) for operating instructions.
 
 ---
 
