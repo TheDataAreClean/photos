@@ -26,7 +26,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | Path | Responsibility |
 |---|---|
 | `astro.config.mjs` | Cloudflare adapter, EmDash integration (D1, R2), plugin, admin options (English only, hidden nav items) |
-| `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron |
+| `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron; Smart Placement (runs the Worker near the D1 primary, which is in North America) |
 | `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
 | `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
 | `src/pages/index.astro` | Gallery index: grid, stack view, infinite scroll |
@@ -34,12 +34,12 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
 | `src/pages/series/[slug].astro` | Per-series page |
 | `src/pages/data/[chunk].json.ts` | Paginated photo JSON for infinite scroll |
-| `src/pages/feed.xml.ts` | Atom feed (latest 15, each series collapsed to its first photo) |
+| `src/pages/feed.xml.ts` | Atom feed (latest 50, each series collapsed to its first photo) |
 | `src/pages/api/originals.ts` | Signed-in-only upload of the raw original into the private bucket |
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
 | `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages; security headers on every response (`src/lib/headers.ts`) |
-| `plugins/memories/` | Admin plugin: photo upload widget, EXIF auto-fill on save |
+| `plugins/memories/` | Admin plugin: photo upload widget, bulk upload page, Series panel, EXIF auto-fill on save |
 | `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
 | `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |
 | `tests/*.spec.mjs` | `node --test` unit tests: EXIF formatting, gallery shaping |
@@ -76,7 +76,16 @@ All three have location and camera metadata removed. The raw original (with its 
 1. reads the EXIF in the browser (never the location),
 2. redraws it through a canvas at up to 2400px, which drops every metadata block,
 3. burns in the watermark (18% of the width, bottom-right, 1.8% margin),
-4. uploads the three files through the media library, then posts the raw original to `/api/originals`. If any upload fails, the others are deleted again.
+4. uploads the display file, then the two copies and the raw original (`/api/originals`) together. If any upload fails, the others are deleted again.
+
+The three public files are filed in media-library folders: "Photos", "Photos: download copies" and "Photos: thumbnails", so the library lists one file per photo. The pipeline is `plugins/memories/src/upload.ts`; the widget and the bulk page both use it. After an upload the widget fills the form's blank title and camera fields at once (the save hook still fills the same blanks on save).
+
+### Bulk upload and series
+
+- **Upload photos** (sidebar, `/_emdash/admin/plugins/memories/upload`): choose or drop many photos, optionally pick a series or name a new one. Each photo becomes its own entry titled from the file name (slug `YYYY-MM-DD-title`, `-2`, `-3` if taken) and is published unless "Publish right away" is unticked. Photos join the series in file-name order; a new series takes the first photo as its cover. Two photos are processed at a time, each with a preview, its size, a progress bar and a Retry link if it fails. The page remembers the last series and the publish choice in this browser, warns before the tab closes mid-upload, and links to the series afterwards. Once photos are saved, the page can add the same tags (new tags are created) and caption to all of them. "Tidy existing uploads" moves older display, download and thumbnail files into the folders above.
+- **Photo order** panel on a series' edit page: drag photos, or use the arrows, to reorder; saved straight away (reload before editing the Photos field below it).
+- **Latest uploads** dashboard widget: the eight newest photos, each opening its edit page, and a link to the upload page.
+- **Series panel** on a photo's edit page: shows the series the photo is in, adds it to another, or removes it. It writes to the series' `photos` reference straight away (the photo must be published to read its series).
 
 On save, the `content:beforeSave` hook fills blank `date_taken`, `camera`, `lens`, `focal_length`, `focal_length_35`, `aperture`, `shutter_speed` and `iso` from the photo's EXIF. A blank field means "use the photo's value"; `0` counts as a value. HEIC decodes only in Safari. Elsewhere, export a JPEG first.
 
@@ -96,7 +105,9 @@ A series gathers photos in order. In the grid, a series collapses into one **fol
 
 ## Atom feed
 
-`/feed.xml` is generated on request and holds the 15 most recent entries; a series appears once, as its first photo.
+`/feed.xml` is generated on request and holds the 50 most recent entries; a series appears once, as its first photo (its other photos are not listed separately).
+
+- The feed's own `<updated>` is the first element: the newest entry change, or the time of the request when there are no photos.
 
 - `<published>` is when the photo was added to the site, not when it was taken.
 - `<updated>` is the later of that and the entry's last edit, so editing a caption resurfaces it in feed readers.

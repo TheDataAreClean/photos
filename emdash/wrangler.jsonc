@@ -23,6 +23,10 @@
 			"bucket_name": "photos",
 		},
 	],
+	// The D1 primary is in North America (ENAM) and the admin makes several
+	// database calls per request. Smart Placement runs the Worker near the
+	// database instead of near the editor, so those calls stop crossing an ocean.
+	"placement": { "mode": "smart" },
 	"triggers": {
 		"crons": ["0 * * * *"],
 	},
