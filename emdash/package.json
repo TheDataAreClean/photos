@@ -13,6 +13,7 @@
     "deploy": "npm run build && wrangler deploy",
     "test": "node --test tests/*.spec.mjs",
     "check:size": "scripts/check-worker-size.sh",
+    "check:a11y": "node scripts/check-a11y.mjs",
     "gen:og": "node scripts/gen-og-image.mjs"
   },
   "dependencies": {
@@ -28,6 +29,8 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261106.1",
     "@napi-rs/canvas": "1.2.1",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.0",
     "sharp": "0.35.6",
     "wrangler": "^4.171.1"
   }

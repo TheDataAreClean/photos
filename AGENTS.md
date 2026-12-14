@@ -127,6 +127,7 @@ This site follows the shared site standard (the `site-standard` skill: rule ids 
 ## Before you push
 
 - `cd emdash && npm test`, `npm run build` and `npm run check:size` pass (the pull request check runs all three)
+- With the dev server running, `npm run check:a11y` finds no violations (CI can't run it)
 - Browser console clean on the golden path; the rest of the checklist is in [the release skill](.claude/skills/release/SKILL.md)
 
 ---

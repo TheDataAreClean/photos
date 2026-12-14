@@ -16,6 +16,7 @@ All commands, copy-paste ready. Run them from `emdash/` unless noted. See [AGENT
 | Same, from another site | `SITE_URL=http://localhost:4321 npm run gen:og` |
 | Build and deploy to Cloudflare | `npm run deploy` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) |
 | Check Worker size (limit 3 MB gzip on Workers Free) | `npm run check:size` (a dry-run deploy; fails over 3072 KiB gzipped) |
+| Accessibility scan (axe on the home and 404 pages at 1440 and 390; the dev server running; `CHROMIUM_PATH` if Playwright's browser isn't installed) | `npm run check:a11y` |
 | Export the database by hand | `npx wrangler d1 export memories --remote --output memories.sql` |
 
 Local state (database, media, originals) lives in `emdash/.wrangler/state`. Delete it to start over.

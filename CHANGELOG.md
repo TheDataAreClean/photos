@@ -8,6 +8,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+- a11y: `npm run check:a11y` scans the home and 404 pages with axe at 1440 and 390 wide; it found and this fixes low-contrast footer, empty-gallery and series hint text, the view toggle sitting outside any landmark, a 404 with no `<main>`, and the closed series viewer staying in the accessibility tree (it is now `visibility: hidden` until opened)
 - perf: the text fonts (VT323, IBM Plex Mono and Sans, Schoolbell) and the four icons are served from `emdash/public/fonts/` (latin woff2, `font-display: swap`; the icon font is subset to casino, dashboard_2, info and photo_prints, 59 KB) instead of Google Fonts, so pages make no third-party request. A new icon needs the subset rebuilt
 - chore: every response carries security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and a CSP that limits framing, `<base>`, plugins and form targets; scripts and styles are not restricted yet) from `src/middleware.ts` and `src/lib/headers.ts`; three unit tests
 - docs: the working rules are in `AGENTS.md`, the cross-tool convention; `CLAUDE.md` imports it (`@AGENTS.md`) and holds only Claude-specific notes
