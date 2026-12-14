@@ -21,36 +21,53 @@ import * as React from "react";
 
 import { ensureFolders, explain, FOLDER_NAMES, uploadPhoto } from "./upload.js";
 import { addToSeries } from "./series.js";
-import { addTags, parseTags, setCaption } from "./terms.js";
+import { addTags, setCaption } from "./terms.js";
+import { parseTags, photoSlug, titleFrom } from "./text.js";
 
 type Row = { id: string; title: string | null };
 type Job = { file: File; state: "waiting" | "working" | "done" | "failed"; note?: string; id?: string; step?: number };
 
-const slugify = (s: string) =>
-	s
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-
-/** "IMG_1234-edit.jpg" → "IMG 1234 edit": a readable starting title, easy to change later. */
-const titleFrom = (name: string) =>
-	name
-		.replace(/\.[^.]+$/, "")
-		.replace(/[_-]+/g, " ")
-		.trim();
-
 const NEW = "__new";
+
+/** Last-used choices, kept in this browser so a second batch starts where the first ended. */
+const remembered = (key: string) => {
+	try {
+		return localStorage.getItem(`memories:bulk:${key}`);
+	} catch {
+		return null;
+	}
+};
+const remember = (key: string, value: string) => {
+	try {
+		localStorage.setItem(`memories:bulk:${key}`, value);
+	} catch {
+		/* storage blocked: nothing to remember */
+	}
+};
+
+const size = (bytes: number) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`);
+
+/** A small preview of a file chosen in this browser; freed when the row goes away. */
+function Preview({ file }: { file: File }) {
+	const [url, setUrl] = React.useState<string>();
+	React.useEffect(() => {
+		// HEIC can't be shown in most browsers; the row still works without a preview.
+		const u = URL.createObjectURL(file);
+		setUrl(u);
+		return () => URL.revokeObjectURL(u);
+	}, [file]);
+	return url ? <img src={url} alt="" className="h-10 w-10 shrink-0 rounded object-cover" /> : <span className="h-10 w-10 shrink-0" />;
+}
 
 export function BulkUploadPage() {
 	const [jobs, setJobs] = React.useState<Job[]>([]);
 	const [series, setSeries] = React.useState<Row[]>([]);
-	const [target, setTarget] = React.useState("");
+	const [target, setTarget] = React.useState(() => remembered("series") ?? "");
 	const [newTitle, setNewTitle] = React.useState("");
-	const [publish, setPublish] = React.useState(true);
+	const [publish, setPublish] = React.useState(() => remembered("publish") !== "0");
 	const [running, setRunning] = React.useState(false);
 	const [summary, setSummary] = React.useState<string>();
+	const [seriesLink, setSeriesLink] = React.useState<string>();
 	const [tidy, setTidy] = React.useState<string>();
 	const [tags, setTags] = React.useState("");
 	const [caption, setCaptionText] = React.useState("");
@@ -64,10 +81,23 @@ export function BulkUploadPage() {
 		);
 	}, []);
 
+	// Closing the tab mid-upload would leave half a batch; ask first.
+	React.useEffect(() => {
+		if (!running) return;
+		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+		window.addEventListener("beforeunload", warn);
+		return () => window.removeEventListener("beforeunload", warn);
+	}, [running]);
+
 	const add = (files: FileList | File[] | null) => {
 		const picked = [...(files ?? [])].filter((f) => /^image\//.test(f.type) || /\.(hei[cf]|jpe?g|png|webp)$/i.test(f.name));
 		picked.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-		setJobs((cur) => [...cur, ...picked.map((file) => ({ file, state: "waiting" as const }))]);
+		const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+		setJobs((cur) => {
+			const all = cur.map((j) => j.file);
+			const fresh = picked.filter((f) => !all.some((g) => same(g, f)) && (all.push(f), true));
+			return [...cur, ...fresh.map((file) => ({ file, state: "waiting" as const }))];
+		});
 		setSummary(undefined);
 	};
 
@@ -80,6 +110,7 @@ export function BulkUploadPage() {
 		if (target === NEW && !newTitle.trim()) return;
 		setRunning(true);
 		setSummary(undefined);
+		setSeriesLink(undefined);
 		const saved: (string | undefined)[] = [];
 		const run = async (job: Job, at: number) => {
 			patch(job.file, { state: "working", note: "Starting…", step: 0 });
@@ -92,11 +123,11 @@ export function BulkUploadPage() {
 						}),
 				});
 				const title = titleFrom(job.file.name);
-				const slug = [exif.date_taken?.slice(0, 10), slugify(title)].filter(Boolean).join("-");
+				const slug = photoSlug(title, exif.date_taken);
+				// New entries always start as drafts; publishing is a second call.
+				// A taken slug (same file name uploaded twice) gets -2, -3, … instead of failing.
 				let item;
 				try {
-					// New entries always start as drafts; publishing is a second call.
-					// A taken slug (same file name uploaded twice) gets -2, -3, … instead of failing.
 					for (let n = 1; ; n++) {
 						try {
 							item = await createContent("photos", {
@@ -108,15 +139,22 @@ export function BulkUploadPage() {
 							if (n >= 6 || !slug || !/slug|exist|conflict|duplicate|409/i.test(String((cause as Error)?.message))) throw cause;
 						}
 					}
-					if (publish) await publishContent("photos", item.id);
 				} catch (cause) {
-					// Don't leave the three uploaded files behind in the media library.
+					// Nothing was created: don't leave the three uploaded files behind.
 					const mediaIds = [value.id, ...Object.values(value.meta?.variants ?? {}).map((v) => v.id)];
 					await Promise.allSettled(mediaIds.map((id) => deleteMedia(id)));
 					throw cause;
 				}
+				let note: string | undefined;
+				if (publish) {
+					try {
+						await publishContent("photos", item.id);
+					} catch {
+						note = "Saved as a draft: publishing failed.";
+					}
+				}
 				saved[at] = item.id;
-				patch(job.file, { state: "done", note: undefined, id: item.id, step: 4 });
+				patch(job.file, { state: "done", note, id: item.id, step: 4 });
 			} catch (cause) {
 				patch(job.file, { state: "failed", note: explain(cause) });
 			}
@@ -142,12 +180,14 @@ export function BulkUploadPage() {
 					});
 					if (publish) await publishContent("series", made.id);
 					tail = ` Created the series “${newTitle.trim()}”.`;
+					setSeriesLink(made.id);
 					setSeries((s) => [...s, { id: made.id, title: newTitle.trim() }]);
 					setTarget(made.id);
 					setNewTitle("");
 				} else {
 					await addToSeries(target, ids);
 					tail = " Added to the series.";
+					setSeriesLink(target);
 				}
 			} catch (cause) {
 				tail = ` The photos are saved, but adding them to the series failed: ${explain(cause)} Add them from each photo's Series panel.`;
@@ -215,7 +255,10 @@ export function BulkUploadPage() {
 					<select
 						className="rounded border border-kumo-line bg-transparent p-2"
 						value={target}
-						onChange={(e) => setTarget(e.target.value)}
+						onChange={(e) => {
+							setTarget(e.target.value);
+							if (e.target.value !== NEW) remember("series", e.target.value);
+						}}
 						disabled={running}
 					>
 						<option value="">No series: individual photos</option>
@@ -240,7 +283,10 @@ export function BulkUploadPage() {
 				) : null}
 			</div>
 			<label className="flex items-center gap-2 text-sm">
-				<input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} disabled={running} />
+				<input type="checkbox" checked={publish} onChange={(e) => {
+						setPublish(e.target.checked);
+						remember("publish", e.target.checked ? "1" : "0");
+					}} disabled={running} />
 				Publish right away (untick to save as drafts)
 			</label>
 
@@ -274,13 +320,19 @@ export function BulkUploadPage() {
 				<ul className="grid gap-1 text-sm" aria-live="polite">
 					{jobs.map((j) => (
 						<li key={j.file.name + j.file.size + j.file.lastModified} className="grid gap-1">
-							<div className="flex items-baseline justify-between gap-3">
-								<span className="truncate">{j.file.name}</span>
+							<div className="flex items-center justify-between gap-3">
+								<Preview file={j.file} />
+								<span className="min-w-0 flex-1 truncate">
+									{j.file.name} <span className="text-kumo-subtle">· {size(j.file.size)}</span>
+								</span>
 								<span className={j.state === "failed" ? "text-kumo-danger" : "text-kumo-subtle"}>
 									{j.state === "done" ? (
-										<a className="underline" href={`/_emdash/admin/content/photos/${j.id}`}>
-											Saved · edit
-										</a>
+										<>
+											{j.note ? `${j.note} ` : ""}
+											<a className="underline" href={`/_emdash/admin/content/photos/${j.id}`}>
+												Saved · edit
+											</a>
+										</>
 									) : j.state === "failed" ? (
 										<>
 											{j.note}{" "}
@@ -318,7 +370,16 @@ export function BulkUploadPage() {
 					</button>
 				) : null}
 			</div>
-			{summary ? <p role="status">{summary}</p> : null}
+			{summary ? (
+				<p role="status">
+					{summary}{" "}
+					{seriesLink ? (
+						<a className="underline" href={`/_emdash/admin/content/series/${seriesLink}`}>
+							Open the series
+						</a>
+					) : null}
+				</p>
+			) : null}
 
 			{jobs.some((j) => j.state === "done") ? (
 				<div className="grid gap-2 rounded-lg border border-kumo-line p-3 text-sm">

@@ -1,16 +1,6 @@
 /** Tags and captions applied to several photos at once. */
+import { captionBlocks, slugify } from "./text.js";
 import { apiFetch, createTerm, fetchContent, fetchTerms, parseApiResponse, publishContent, updateContent } from "@emdash-cms/admin";
-
-const slugify = (s: string) =>
-	s
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-
-/** "street, night" → ["street", "night"], no empties or repeats. */
-export const parseTags = (text: string) => [...new Set(text.split(/[,\n]/).map((t) => t.trim()).filter(Boolean))];
 
 /** Add tags to photos, creating any that don't exist. Existing tags on a photo are kept. */
 export async function addTags(photoIds: string[], labels: string[]) {
@@ -42,12 +32,7 @@ export async function addTags(photoIds: string[], labels: string[]) {
 
 /** Set the same caption on several photos; re-publishes the ones that were live. */
 export async function setCaption(photoIds: string[], text: string) {
-	const caption = text.trim()
-		? text
-				.trim()
-				.split(/\n{2,}/)
-				.map((p) => ({ _type: "block", style: "normal", markDefs: [], children: [{ _type: "span", text: p.trim(), marks: [] }] }))
-		: null;
+	const caption = captionBlocks(text);
 	for (const id of photoIds) {
 		const before = await fetchContent("photos", id);
 		await updateContent("photos", id, { data: { caption }, ...(before._rev ? { _rev: before._rev } : {}) });

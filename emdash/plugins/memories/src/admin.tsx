@@ -16,6 +16,7 @@ import { LatestUploadsWidget } from "./latest-widget.js";
 import { SeriesOrderPanel } from "./series-order-panel.js";
 import { SeriesPanel } from "./series-panel.js";
 import { EXIF_KEYS, type PhotoExif } from "./exif.js";
+import { slugify, titleFrom } from "./text.js";
 import { type ImageValue, explain, uploadPhoto } from "./upload.js";
 
 interface FieldWidgetProps {
@@ -29,15 +30,6 @@ interface FieldWidgetProps {
 function previewUrl(v: ImageValue) {
 	const key = typeof v.meta?.storageKey === "string" ? v.meta.storageKey : v.id;
 	return `/_emdash/api/media/file/${encodeURIComponent(key)}`;
-}
-
-function slugify(s: string) {
-	return s
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
 }
 
 /** The slug box in the settings sidebar, found by its "Slug" label. */
@@ -98,7 +90,7 @@ function prefillForm(file: File, exif: PhotoExif) {
 		el.dispatchEvent(new Event("input", { bubbles: true }));
 		el.dispatchEvent(new Event("change", { bubbles: true }));
 	};
-	set("title", file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim());
+	set("title", titleFrom(file.name));
 	for (const key of EXIF_KEYS) {
 		if (key === "date_taken") {
 			const el = document.querySelector<HTMLInputElement>("#field-date_taken");

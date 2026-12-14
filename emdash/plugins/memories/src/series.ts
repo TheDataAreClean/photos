@@ -3,17 +3,8 @@ import { fetchContent, fetchReferenceChildren, fetchReferenceParents, updateCont
 
 export const SERIES_RELATION = "series_photos";
 
-/** Ids of a series' photos, in order. Walks every page. */
-export async function seriesPhotoIds(seriesId: string): Promise<string[]> {
-	const ids: string[] = [];
-	let cursor: string | undefined;
-	do {
-		const page = await fetchReferenceChildren("series", seriesId, SERIES_RELATION, cursor ? { cursor } : {});
-		ids.push(...page.children.map((c) => c.id));
-		cursor = page.nextCursor;
-	} while (cursor);
-	return ids;
-}
+/** Ids of a series' photos, in order. */
+export const seriesPhotoIds = async (seriesId: string) => (await seriesPhotos(seriesId)).map((p) => p.id);
 
 /** The series a photo is in. Needs the photo to be published; returns null when it can't be read. */
 export async function seriesOfPhoto(photoId: string) {

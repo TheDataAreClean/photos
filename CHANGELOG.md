@@ -15,7 +15,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - Update: choosing a photo fills the form's blank title and camera fields straight away
 - Perf: Smart Placement is on, so the Worker runs near the D1 database (North America) instead of near the editor; the admin makes several database calls per request and each one crossed an ocean from India
 - Update: the Atom feed lists the latest 50 entries (was 15)
-- Add: bulk upload shows a progress bar per photo with a Retry link, and can add the same tags and caption to all saved photos
+- Add: bulk upload shows a preview, size and progress bar per photo with a Retry link, remembers the last series and publish choice, warns before the tab closes mid-upload, links to the series afterwards, and can add the same tags and caption to all saved photos
 - Add: a **Photo order** panel on a series' edit page (drag or arrows) and a **Latest uploads** widget on the dashboard
 - Fix: the Atom feed has its own `<updated>` timestamp first (newest entry change); it was the first photo's date taken
 - chore: the deploy workflow checks the Worker size before deploying and requests the home page afterwards

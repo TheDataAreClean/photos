@@ -62,6 +62,12 @@ On `<html>`: fixed children behave as `position: absolute`. On `<body>`: real ch
 **Any CSS function inside `linear-gradient` stops fails silently on iOS Safari**
 `calc(env() + px)`, bare `env()`, `max(env(), px)` and similar as gradient color-stops are silently dropped — the entire `background` declaration is invalidated. Use only literal `px` values as stops; put `calc(env() + px)` only in regular properties like `height`.
 
+**Photo files live in three media folders**
+"Photos", "Photos: download copies" and "Photos: thumbnails" (created by `plugins/memories/src/upload.ts` on first upload). Don't rename them: the upload code finds them by name and would make new ones. The bulk page's "Tidy existing uploads" matches files by the `-download` and `@800` name endings.
+
+**Admin slowness is mostly database distance**
+The D1 primary is in North America and the admin makes several queries per request, so `wrangler.jsonc` sets Smart Placement. Don't remove it without measuring the admin from India first.
+
 **Editors see no caching, visitors see up to a minute of it**
 A change you just published shows at once when signed in, and within 60 seconds (pages) for everyone else. Media never changes under the same URL. Don't debug "stale" pages from a signed-out tab for the first minute.
 
@@ -96,7 +102,7 @@ emdash/src/pages/                 index, photos/[slug], series/[slug], data/[chu
 emdash/src/components/Lightbox.astro  Photo viewer markup shared by index and series pages
 emdash/src/lib/gallery.ts         Loads content into the shape the front-end scripts read
 emdash/src/middleware.ts          Caching and security headers, sitemaps off
-emdash/plugins/memories/          Upload widget (GPS strip, watermark) and EXIF auto-fill
+emdash/plugins/memories/          Upload widget (GPS strip, watermark), bulk upload page, series panels, dashboard widget, EXIF auto-fill
 emdash/public/styles/base.css     Design tokens — all CSS custom properties
 emdash/public/scripts/            gallery, lightbox, stack, view-toggle, series-overlay
 emdash/scripts/gen-og-image.mjs   Monthly OG image

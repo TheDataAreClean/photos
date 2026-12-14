@@ -26,7 +26,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | Path | Responsibility |
 |---|---|
 | `astro.config.mjs` | Cloudflare adapter, EmDash integration (D1, R2), plugin, admin options (English only, hidden nav items) |
-| `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron |
+| `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron; Smart Placement (runs the Worker near the D1 primary, which is in North America) |
 | `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
 | `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
 | `src/pages/index.astro` | Gallery index: grid, stack view, infinite scroll |
@@ -82,7 +82,7 @@ The three public files are filed in media-library folders: "Photos", "Photos: do
 
 ### Bulk upload and series
 
-- **Upload photos** (sidebar, `/_emdash/admin/plugins/memories/upload`): choose or drop many photos, optionally pick a series or name a new one. Each photo becomes its own entry titled from the file name (slug `YYYY-MM-DD-title`, `-2`, `-3` if taken) and is published unless "Publish right away" is unticked. Photos join the series in file-name order; a new series takes the first photo as its cover. Two photos are processed at a time, each with a progress bar and a Retry link if it fails. Once photos are saved, the page can add the same tags (new tags are created) and caption to all of them. "Tidy existing uploads" moves older display, download and thumbnail files into the folders above.
+- **Upload photos** (sidebar, `/_emdash/admin/plugins/memories/upload`): choose or drop many photos, optionally pick a series or name a new one. Each photo becomes its own entry titled from the file name (slug `YYYY-MM-DD-title`, `-2`, `-3` if taken) and is published unless "Publish right away" is unticked. Photos join the series in file-name order; a new series takes the first photo as its cover. Two photos are processed at a time, each with a preview, its size, a progress bar and a Retry link if it fails. The page remembers the last series and the publish choice in this browser, warns before the tab closes mid-upload, and links to the series afterwards. Once photos are saved, the page can add the same tags (new tags are created) and caption to all of them. "Tidy existing uploads" moves older display, download and thumbnail files into the folders above.
 - **Photo order** panel on a series' edit page: drag photos, or use the arrows, to reorder; saved straight away (reload before editing the Photos field below it).
 - **Latest uploads** dashboard widget: the eight newest photos, each opening its edit page, and a link to the upload page.
 - **Series panel** on a photo's edit page: shows the series the photo is in, adds it to another, or removes it. It writes to the series' `photos` reference straight away (the photo must be published to read its series).
