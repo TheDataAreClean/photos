@@ -140,7 +140,9 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 		height,
 		aspectRatio: width && height ? Number.parseFloat((width / height).toFixed(4)) : null,
 		dateTaken,
-		dateAdded: dateTaken ?? iso(data.publishedAt),
+		// When it went up on the site, not when it was taken (imported photos
+		// carry their capture date as their publish date already).
+		dateAdded: iso(data.publishedAt) ?? dateTaken,
 		exif: {
 			camera: str(data.camera),
 			lens: str(data.lens),
@@ -158,6 +160,17 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 	};
 }
 
+
+/**
+ * The feed's entries: each series collapsed to its opening photo, newest
+ * published first, so a photo taken long ago but posted today leads.
+ */
+export function feedEntries(photos: GalleryPhoto[], limit: number): GalleryPhoto[] {
+	return photos
+		.filter((p) => !p.series || p.seriesOrder === 1)
+		.sort((a, b) => ((a.dateAdded ?? "") < (b.dateAdded ?? "") ? 1 : (a.dateAdded ?? "") > (b.dateAdded ?? "") ? -1 : 0))
+		.slice(0, limit);
+}
 
 /** Series photos in their series order. */
 export function seriesPhotos(photos: GalleryPhoto[], slug: string): GalleryPhoto[] {

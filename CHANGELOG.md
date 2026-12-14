@@ -17,6 +17,7 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - Update: the Atom feed lists the latest 50 entries (was 15)
 - Add: bulk upload shows a preview, size and progress bar per photo with a Retry link, remembers the last series and publish choice, warns before the tab closes mid-upload, links to the series afterwards, and can add the same tags and caption to all saved photos
 - Add: a **Photo order** panel on a series' edit page (drag or arrows) and a **Latest uploads** widget on the dashboard
+- Fix: feed entries are dated by when the photo was published, not when it was taken, and the newest uploads come first
 - Fix: the Atom feed has its own `<updated>` timestamp first (newest entry change); it was the first photo's date taken
 - chore: the deploy workflow checks the Worker size before deploying and requests the home page afterwards
 - a11y: `npm run check:a11y` scans the home and 404 pages with axe at 1440 and 390 wide; it found and this fixes low-contrast footer, empty-gallery and series hint text, the view toggle sitting outside any landmark, a 404 with no `<main>`, and the closed series viewer staying in the accessibility tree (it is now `visibility: hidden` until opened)
