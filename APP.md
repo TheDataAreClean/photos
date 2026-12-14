@@ -107,9 +107,9 @@ A series gathers photos in order. In the grid, a series collapses into one **fol
 
 `/feed.xml` is generated on request and holds the 50 most recently published entries; a series appears once, as its first photo (its other photos are not listed separately).
 
+- Entries are ordered by publish date, newest first, not by date taken: a photo taken last year and posted today leads the feed. The grid and stack still sort by date taken.
 - The feed's own `<updated>` is the first element: the newest entry change, or the time of the request when there are no photos.
-
-- `<published>` is when the photo was added to the site, not when it was taken.
+- `<published>` is when the photo was added to the site (`published_at`), not when it was taken. A series uses its first photo's. The capture date is shown in the entry as "Captured [date]". Imported photos have the two equal.
 - `<updated>` is the later of that and the entry's last edit, so editing a caption resurfaces it in feed readers.
 - Content: the watermarked image, the caption, "Captured [date]", the EXIF line and tags.
 - Entry ids are the page URLs. Feed autodiscovery is in the `<head>` of every page.
