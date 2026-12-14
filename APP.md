@@ -55,7 +55,7 @@ The slug of a photo is its URL: `/photos/<slug>/`, in the form `YYYY-MM-DD-title
 
 ### Photo object (what the scripts read)
 
-`gallery.ts` returns, per photo: `id` (the slug), `title`, `description` (plain text of the caption), `altText`, `dateTaken`, `dateAdded`, `sidecarUpdatedAt` (the entry's last update, used for the feed), `url.display`, `url.download`, `url.thumb`, `exif` (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`), `tags`, and for series members `series`, `seriesOrder`, `seriesTitle`, `seriesCount`. The series map (`window.GallerySeriesMeta`) is `slug → { title, description, coverPhoto, photos: [{ id, order }] }`.
+`gallery.ts` returns, per photo: `id` (the slug), `title`, `description` (plain text of the caption), `altText`, `dateTaken`, `dateAdded` (the publish date; the capture date only when there is none), `sidecarUpdatedAt` (the entry's last update, used for the feed), `url.display`, `url.download`, `url.thumb`, `exif` (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`), `tags`, and for series members `series`, `seriesOrder`, `seriesTitle`, `seriesCount`. The series map (`window.GallerySeriesMeta`) is `slug → { title, description, coverPhoto, photos: [{ id, order }] }`.
 
 ### The three files per photo
 
@@ -105,7 +105,7 @@ A series gathers photos in order. In the grid, a series collapses into one **fol
 
 ## Atom feed
 
-`/feed.xml` is generated on request and holds the 50 most recent entries; a series appears once, as its first photo (its other photos are not listed separately).
+`/feed.xml` is generated on request and holds the 50 most recently published entries; a series appears once, as its first photo (its other photos are not listed separately).
 
 - The feed's own `<updated>` is the first element: the newest entry change, or the time of the request when there are no photos.
 
