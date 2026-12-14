@@ -42,8 +42,19 @@ jobs:
         env:
           SITE_URL: ${{ vars.EMDASH_SITE_URL }}
 
+      - name: Worker size
+        run: npm run build && npm run check:size
+
       - name: Build and deploy
         run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke check
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://photos.thedataareclean.com/) && [ "$code" = 200 ] && exit 0
+            sleep 10
+          done
+          echo "The home page answered $code" >&2; exit 1

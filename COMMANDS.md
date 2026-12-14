@@ -27,7 +27,7 @@ Local state (database, media, originals) lives in `emdash/.wrangler/state`. Dele
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `emdash-deploy.yml` | By hand (Actions → Run workflow), and monthly on the 1st at 06:00 UTC | Tests, generates the OG image, builds, deploys the Worker |
+| `emdash-deploy.yml` | By hand (Actions → Run workflow), and monthly on the 1st at 06:00 UTC | Tests, generates the OG image, checks the Worker size, deploys the Worker, requests the home page |
 | `emdash-backup.yml` | By hand, and monthly on the 2nd at 05:00 UTC | Exports the D1 database to the private `photos` R2 bucket under `backups/d1/` |
 
 Merging to `main` does not deploy. Run the deploy workflow when you want a change live.
