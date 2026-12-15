@@ -124,7 +124,7 @@ emdash/scripts/gen-og-image.mjs   Monthly OG image
 
 ## Standard
 
-This site follows the shared site standard (the `site-standard` skill: rule ids D, T, C, U, P, A, S, Q, R, V, B). Opt-outs:
+This site follows the shared site standard (the `site-standard` skill: rule ids D, T, C, U, P, A, S, Q, R, V, B, Y). Opt-outs:
 
 - None yet.
 
