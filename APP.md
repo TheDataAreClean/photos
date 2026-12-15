@@ -39,7 +39,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
 | `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages; security headers on every response (`src/lib/headers.ts`) |
-| `plugins/memories/` | Admin plugin: photo upload widget, bulk upload page, Series panel, EXIF auto-fill on save |
+| `plugins/memories/` | Admin plugin: photo upload widget, upload review page, photo grid, series panels, camera-details line, EXIF auto-fill on save |
 | `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
 | `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |
 | `tests/*.spec.mjs` | `node --test` unit tests: EXIF formatting, gallery shaping |
@@ -82,10 +82,14 @@ The three public files are filed in media-library folders: "Photos", "Photos: do
 
 ### Bulk upload and series
 
-- **Upload photos** (sidebar, `/_emdash/admin/plugins/memories/upload`): choose or drop many photos, optionally pick a series or name a new one. Each photo becomes its own entry titled from the file name (slug `YYYY-MM-DD-title`, `-2`, `-3` if taken) and is published unless "Publish right away" is unticked. Photos join the series in file-name order; a new series takes the first photo as its cover. Two photos are processed at a time, each with a preview, its size, a progress bar and a Retry link if it fails. The page remembers the last series and the publish choice in this browser, warns before the tab closes mid-upload, and links to the series afterwards. Once photos are saved, the page can add the same tags (new tags are created) and caption to all of them. "Tidy existing uploads" moves older display, download and thumbnail files into the folders above.
-- **Photo order** panel on a series' edit page: drag photos, or use the arrows, to reorder; saved straight away (reload before editing the Photos field below it).
+- **Upload photos** (sidebar, `/_emdash/admin/plugins/memories/upload`): choose or drop photos. Each is cleaned and uploaded in the background (two at a time) while you review it: title (a camera file name such as `DSCF4412` is left blank, and saved as "Untitled"), caption, order (drag or arrows) and cover (★). Series (existing, or "New series…") and tags apply to all. **Nothing becomes a photo until Publish or Save as drafts**; removing a photo, or leaving the page, deletes its uploaded files. Slugs are `YYYY-MM-DD-title` (`-2`, `-3` if taken). The page remembers the last series in this browser and warns before the tab closes.
+- **Photo grid** (sidebar, `/_emdash/admin/plugins/memories/photos`): every photo as a thumbnail with its series and Draft badge; filters (All, Drafts, Not in a series, one per series), title search, and actions on the selected photos: add to a series (or a new one), add tags, publish.
+- **Photos** strip on a series' edit page: thumbnails with drag/arrows to reorder, ★ to set the cover, ✕ to remove, and "Add photos" (photos not in any series). Saved straight away. It replaces the form's own Cover Photo and Photos (ordered) fields, which the panel hides so there is one control for each job. Removing the cover hands it to the next photo; adding to an empty series sets the cover.
 - **Latest uploads** dashboard widget: the eight newest photos, each opening its edit page, and a link to the upload page.
-- **Series panel** on a photo's edit page: shows the series the photo is in, adds it to another, or removes it. It writes to the series' `photos` reference straight away (the photo must be published to read its series).
+- **Series panel** on a photo's edit page (and, before the first save, a Series row under the photo): shows the series the photo is in, adds or removes it. On an unsaved photo the choice is kept in the browser session and applied on the first save. Draft photos can be in a series.
+- **Camera details** line: the eight EXIF fields on a photo are folded into one summary line with Edit; they are still saved with the form.
+- **One reading of membership**: `plugins/memories/src/membership.ts` is the only place that works out which photos are in which series (from the series' `photos` list). The upload page, photo grid, photo panel, series strip and dashboard widget all use it, so they always agree. Admin screens carry their own styles (`ui.tsx`): the admin's stylesheet is fixed, so layout classes the plugin invents are not in it.
+- Menu: Media and Calendar are hidden (`hiddenNavItems`); raw files in the media library skip the location removal. Per-user editor sidebar choices (hide Ownership, Bylines, SEO) are set in Settings → Sidebars.
 
 On save, the `content:beforeSave` hook fills blank `date_taken`, `camera`, `lens`, `focal_length`, `focal_length_35`, `aperture`, `shutter_speed` and `iso` from the photo's EXIF. A blank field means "use the photo's value"; `0` counts as a value. HEIC decodes only in Safari. Elsewhere, export a JPEG first.
 

@@ -8,6 +8,13 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+- Update: **Upload photos** is a review page: photos upload in the background while you edit each title and caption, set order and cover, choose a series (or a new one) and tags, then press Publish or Save as drafts. Nothing is saved as a photo before that; removed or abandoned uploads delete their files. Camera file names (`DSCF4412`) are no longer used as titles
+- Add: **Photo grid** admin page: thumbnails with series and draft badges, filters, search, and add to series, add tags and publish on selected photos
+- Update: a series' edit page has one **Photos** strip (thumbnails, drag to reorder, ★ cover, remove, add photos) in place of the Cover Photo, Photos (ordered) and Photo order controls
+- Update: a photo can be put in a series before its first save and while it is a draft; every admin screen reads series membership from one place (`membership.ts`) so they agree, and the dashboard widget shows each photo's series
+- Update: the photo form folds its eight camera fields into one "Camera details" line with Edit
+- Update: Media and Calendar are hidden from the admin menu
+
 - Add: **Upload photos** admin page: bulk upload of many photos at once, optionally into an existing or new series (file-name order, first photo as cover), published in one step
 - Add: a **Series** panel on a photo's edit page to add the photo to a series or take it out
 - Update: photo files are filed in media-library folders ("Photos", "Photos: download copies", "Photos: thumbnails"); "Tidy existing uploads" moves older ones

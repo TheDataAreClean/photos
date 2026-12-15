@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { captionBlocks, parseTags, photoSlug, slugify, titleFrom } from "../plugins/memories/src/text.ts";
+import { captionBlocks, isCameraName, parseTags, photoSlug, slugify, titleFrom, titleHint } from "../plugins/memories/src/text.ts";
 
 test("slugify drops accents and punctuation", () => {
 	assert.equal(slugify("Café  Déjà-vu!"), "cafe-deja-vu");
@@ -28,4 +28,15 @@ test("captionBlocks makes one paragraph per blank line, null when empty", () => 
 	assert.equal(blocks?.length, 2);
 	assert.equal(blocks?.[0].children[0].text, "One\nstill one");
 	assert.equal(captionBlocks("   "), null);
+});
+
+test("camera file names are recognised, so they never become a title", () => {
+	for (const n of ["DSCF4412.jpg", "IMG_1234.HEIC", "DSC_0012.jpg", "PXL_20260101_120000.jpg", "20260101_120000.jpg", "P1010101.JPG", "4412.jpg"])
+		assert.equal(isCameraName(n), true, n);
+	for (const n of ["monsoon-window.jpg", "Hampi 2025 sunset.jpg", "pic-of-cat.jpg"]) assert.equal(isCameraName(n), false, n);
+});
+
+test("titleHint gives a readable name, or nothing for a camera name", () => {
+	assert.equal(titleHint("monsoon-window.jpg"), "monsoon window");
+	assert.equal(titleHint("DSCF4412.jpg"), "");
 });

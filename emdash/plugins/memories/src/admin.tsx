@@ -13,10 +13,13 @@ import * as React from "react";
 
 import { BulkUploadPage } from "./bulk.js";
 import { LatestUploadsWidget } from "./latest-widget.js";
-import { SeriesOrderPanel } from "./series-order-panel.js";
+import { ExifLine } from "./exif-line.js";
+import { PhotoGridPage } from "./grid.js";
+import { SeriesStrip } from "./series-strip.js";
+import { Screen } from "./ui.js";
 import { SeriesPanel } from "./series-panel.js";
 import { EXIF_KEYS, type PhotoExif } from "./exif.js";
-import { slugify, titleFrom } from "./text.js";
+import { slugify, titleHint } from "./text.js";
 import { type ImageValue, explain, uploadPhoto } from "./upload.js";
 
 interface FieldWidgetProps {
@@ -90,7 +93,7 @@ function prefillForm(file: File, exif: PhotoExif) {
 		el.dispatchEvent(new Event("input", { bubbles: true }));
 		el.dispatchEvent(new Event("change", { bubbles: true }));
 	};
-	set("title", titleFrom(file.name));
+	set("title", titleHint(file.name));
 	for (const key of EXIF_KEYS) {
 		if (key === "date_taken") {
 			const el = document.querySelector<HTMLInputElement>("#field-date_taken");
@@ -191,6 +194,15 @@ function PhotoUpload({ value, onChange, label, id, required }: FieldWidgetProps)
 					</p>
 				) : null}
 			</div>
+			<ExifLine />
+			{/\/new\/?$/.test(window.location.pathname) ? (
+				<Screen>
+					<div className="m-stack" style={{ gap: 6 }}>
+						<span style={{ fontWeight: 500 }}>Series</span>
+						<SeriesPanel collection="photos" entry={{ id: "" } as never} />
+					</div>
+				</Screen>
+			) : null}
 		</div>
 	);
 }
@@ -201,11 +213,12 @@ export const fields = {
 
 export const pages = {
 	"/upload": BulkUploadPage,
+	"/photos": PhotoGridPage,
 };
 
 export const contentEditorPanels = [
-	{ id: "series", title: "Series", component: SeriesPanel, collections: ["photos"], order: 10 },
-	{ id: "photo-order", title: "Photo order", component: SeriesOrderPanel, collections: ["series"], order: 10 },
+	{ id: "series", title: "Series", component: SeriesPanel, collections: ["photos"], order: 1 },
+	{ id: "photos", title: "Photos", component: SeriesStrip, collections: ["series"], order: 1 },
 ];
 
 export const widgets = {

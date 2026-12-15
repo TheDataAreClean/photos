@@ -24,7 +24,7 @@ export default defineConfig({
 			admin: {
 				locales: ["en"],
 				// Features this gallery doesn't use; the pages stay reachable by URL.
-				hiddenNavItems: ["comments", "menus", "redirects", "widgets", "sections", "bylines", "import"],
+				hiddenNavItems: ["calendar", "media", "comments", "menus", "redirects", "widgets", "sections", "bylines", "import"],
 			},
 		}),
 	],
