@@ -68,6 +68,9 @@ On `<html>`: fixed children behave as `position: absolute`. On `<body>`: real ch
 **Admin slowness is mostly database distance**
 The D1 primary is in North America and the admin makes several queries per request, so `wrangler.jsonc` sets Smart Placement. Don't remove it without measuring the admin from India first.
 
+**Files in `public/` are cached by `public/_headers`, not by the middleware**
+Fonts, `/styles/` and `/scripts/` keep their names across deploys. Their cache times are short on purpose (a week for fonts, 10 minutes for CSS and JS, both refreshed in the background); don't make them `immutable`. A new top-level folder in `public/` gets a rule there too, or it is re-checked on every view.
+
 **Editors see no caching, visitors see up to a minute of it**
 A change you just published shows at once when signed in, and within 60 seconds (pages) for everyone else. Media never changes under the same URL. Don't debug "stale" pages from a signed-out tab for the first minute.
 

@@ -1,0 +1,15 @@
+# Cache rules for the static files in public/ (Cloudflare static assets).
+# Without these, every page view re-checks each font, stylesheet and script
+# with the server: about 20 round trips, each 0.3 to 1.5 s from India.
+
+# Fonts rarely change, but the icon subset is regenerated under the same name
+# when an icon is added, so not immutable: a week, then refreshed in the background.
+/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# Stylesheets and scripts keep their names across deploys, so they are reused
+# for 10 minutes, then served from cache while a fresh copy loads in the background.
+/styles/*
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/scripts/*
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800

@@ -11,6 +11,9 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 **Added**
 - Smaller copies of photos for smaller screens and slower connections: the grid, lightbox, series viewer and photo pages offer Cloudflare-resized copies (AVIF or WebP) through `srcset`, and each browser picks the smallest one that stays sharp. Large and retina screens still get the full files, and the download button always gives the full file. Off until the `IMAGE_RESIZING` repository variable is set to `on`
 
+**Fixed**
+- Icons, fonts, stylesheets and scripts were re-checked with the server on every page view (`max-age=0`), about 20 round trips that are slow from India. `public/_headers` now caches fonts for a week and stylesheets and scripts for 10 minutes (then refreshed in the background). The icon font and VT323 are preloaded with the page, so icons no longer wait for the stylesheet before they appear
+
 ---
 
 ## 2026-12-15 (v5.5.0)
