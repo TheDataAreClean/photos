@@ -341,6 +341,8 @@
   }
 
   // ── Public API ────────────────────────────────────────
+  let bodyOverflowBefore = '';
+
   function open(index, cardEl) {
     if (!photos[index]) return;
 
@@ -349,9 +351,11 @@
     loadPhoto(index);
     setMetaOpen(window.innerWidth > DESKTOP_BREAKPOINT);
 
+    if (lightboxEl.hidden) bodyOverflowBefore = document.body.style.overflow; // only on a real open, not a re-open
     lightboxEl.hidden = false;
-    // Lock page scroll on desktop; on mobile the lightbox itself scrolls
-    if (window.innerWidth > DESKTOP_BREAKPOINT) document.body.style.overflow = 'hidden';
+    // Lock the page behind the viewer at every width (on mobile the lightbox itself scrolls).
+    // Remember what was set: opened from the series overlay, the page is already locked and must stay so.
+    document.body.style.overflow = 'hidden';
 
     // Backdrop fade
     lightboxEl.animate(
@@ -367,7 +371,7 @@
   function close() {
     const onDone = () => {
       lightboxEl.hidden = true;
-      document.body.style.overflow = '';
+      document.body.style.overflow = bodyOverflowBefore;
       lightboxEl.scrollTop = 0;
       const returnCard = cardForIndex(currentIndex);
       if (returnCard) returnCard.focus();

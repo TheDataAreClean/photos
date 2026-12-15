@@ -69,8 +69,8 @@ a.photo-page__close {
 /* Mobile: needs explicit height like the lightbox for fixed-zone layout */
 @media (max-width: 680px) {
   .photo-page.lightbox__layout {
-    height: 100dvh;
     height: 100vh;
+    height: 100dvh; /* after the fallback, so iOS Safari sizes it to the visible viewport */
   }
 
   /* Toggle is desktop-only on the photo page — mobile uses the tab system */
