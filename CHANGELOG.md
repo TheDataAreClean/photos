@@ -25,7 +25,7 @@ Link cards show the description, the series card is the gallery's folder, and th
 - `seriesDescription` is part of each series member in the gallery data
 
 **Fixed**
-- Card fonts come from the woff2 files in `public/fonts/`, not from GitHub or Google at deploy time, so a failed download can no longer leave a card in a system font. Regular weight was also drawing as Medium; it now has its own family name. With a font missing, no cards are made and pages share the photo
+- Card fonts come from the woff2 files in `public/fonts/`, not from GitHub or Google at deploy time, so a failed download can no longer leave a card in a system font. Regular weight was also drawing as Medium; it now has its own family name. With a font missing, no cards are made and pages share the photo. AGENTS.md's font trap says so
 
 ---
 
