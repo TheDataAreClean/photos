@@ -8,34 +8,45 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
-- Update: **Upload photos** is a review page: photos upload in the background while you edit each title and caption, set order and cover, choose a series (or a new one) and tags, then press Publish or Save as drafts. Nothing is saved as a photo before that; removed or abandoned uploads delete their files. Camera file names (`DSCF4412`) are no longer used as titles
-- Add: **Photo grid** admin page: thumbnails with series and draft badges, filters, search, and add to series, add tags and publish on selected photos
-- Update: a series' edit page has one **Photos** strip (thumbnails, drag to reorder, ★ cover, remove, add photos) in place of the Cover Photo, Photos (ordered) and Photo order controls
-- Update: a photo can be put in a series before its first save and while it is a draft; every admin screen reads series membership from one place (`membership.ts`) so they agree, and the dashboard widget shows each photo's series
-- Update: the photo form folds its eight camera fields into one "Camera details" line with Edit
-- Update: Media and Calendar are hidden from the admin menu
-- Add: **Upload photos** admin page: bulk upload of many photos at once, optionally into an existing or new series (file-name order, first photo as cover), published in one step
-- Add: a **Series** panel on a photo's edit page to add the photo to a series or take it out
-- Update: photo files are filed in media-library folders ("Photos", "Photos: download copies", "Photos: thumbnails"); "Tidy existing uploads" moves older ones
-- Update: large photos upload faster: the thumbnail is made from the resized image, and the original uploads alongside the two copies instead of after them
-- Update: choosing a photo fills the form's blank title and camera fields straight away
-- Perf: Smart Placement is on, so the Worker runs near the D1 database (North America) instead of near the editor; the admin makes several database calls per request and each one crossed an ocean from India
-- Update: the Atom feed lists the latest 50 entries (was 15)
-- Add: bulk upload shows a preview, size and progress bar per photo with a Retry link, remembers the last series and publish choice, warns before the tab closes mid-upload, links to the series afterwards, and can add the same tags and caption to all saved photos
-- Add: a **Photo order** panel on a series' edit page (drag or arrows) and a **Latest uploads** widget on the dashboard
-- Fix: feed entries are dated by when the photo was published, not when it was taken, and the newest uploads come first
-- Fix: the Atom feed has its own `<updated>` timestamp first (newest entry change); it was the first photo's date taken
-- chore: the deploy workflow checks the Worker size before deploying and requests the home page afterwards
-- a11y: `npm run check:a11y` scans the home and 404 pages with axe at 1440 and 390 wide; it found and this fixes low-contrast footer, empty-gallery and series hint text, the view toggle sitting outside any landmark, a 404 with no `<main>`, and the closed series viewer staying in the accessibility tree (it is now `visibility: hidden` until opened)
-- perf: the text fonts (VT323, IBM Plex Mono and Sans, Schoolbell) and the four icons are served from `emdash/public/fonts/` (latin woff2, `font-display: swap`; the icon font is subset to casino, dashboard_2, info and photo_prints, 59 KB) instead of Google Fonts, so pages make no third-party request. A new icon needs the subset rebuilt
-- chore: every response carries security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and a CSP that limits framing, `<base>`, plugins and form targets; scripts and styles are not restricted yet) from `src/middleware.ts` and `src/lib/headers.ts`; three unit tests
-- docs: the working rules are in `AGENTS.md`, the cross-tool convention; `CLAUDE.md` imports it (`@AGENTS.md`) and holds only Claude-specific notes
-- docs: CLAUDE.md follows the site standard's shape (quick facts, before you push, traps, triggers, constraints, standard, releases); the pre-push checklist and release steps move to `.claude/skills/release/SKILL.md`; release headings read `## date (vX.Y.Z)`; `scripts/release-notes.sh` prints a version's block as GitHub release notes
-- Chore: pull requests are checked (unit tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc` for every workflow; `.editorconfig` records the indent per file type
-- Add: link cards: each photo and series gets its own 1200×630 `og:image` instead of the bare photo. A print with the same 12px cream border and vignette as the monthly home card, the title, date or series name, and the handle. Landscape photos sit on the right; portrait and square ones go on either side, with a tilt chosen from the slug, so a photo keeps its card. They are made in the deploy workflow (`scripts/gen-photo-cards.mjs`, `npm run gen:cards`) into `public/og/`, so the Worker still draws nothing. `src/lib/og-cards.json` lists which card matches which photo: a photo added or edited since the last deploy has no matching card and shares the photo itself until the next deploy.
-- Add: deploy on publish: publishing a photo or series starts the deploy workflow (Memories plugin `content:afterPublish`, through the GitHub API), so its link card is made within minutes. Needs a GitHub token in the plugin settings; without one nothing changes. Deploys now queue rather than cancel a running one.
+Nothing yet.
 
-- Update: per-photo meta tags: the title is the photo's title (else its date), joined to the site title with " | ", and the description is the caption (else date, series and camera). `og:image:width` and `og:image:height` are the photo's real size instead of a fixed 1200×630, and `og:image:type`, `og:image:alt`, `twitter:image:alt` and `og:locale` are added. Photo pages also emit `article:published_time`, `article:modified_time`, `article:author`, `article:section` (the series) and `article:tag`. Series pages are shared with their cover photo. A title or description set in the admin's SEO panel overrides the generated one. No location or GPS data is ever read, and the site stays `noindex`.
+---
+
+## 2026-12-15 (v5.1.0)
+
+The admin for photos and series is rebuilt around how it is used: upload with a review step, a photo grid, one series editor, series that read the same everywhere. Link cards and richer meta tags for every photo and series, a faster feed, self-hosted fonts, security headers and an accessibility check come with it.
+
+**Added**
+- **Upload photos** admin page: choose or drop many photos; each is cleaned (location removed, watermark) and uploaded in the background while you review its title, caption, order and cover, choose a series (or a new one) and tags, then press Publish or Save as drafts. Nothing is saved as a photo before that; removed or abandoned uploads delete their files. Camera file names (`DSCF4412`) are not used as titles. Shows a preview, size and progress per photo with Retry, remembers the last series, and warns before the tab closes
+- **Photo grid** admin page: thumbnails with series and draft badges, filters (drafts, not in a series, each series), search, and add to series, add tags and publish on selected photos
+- **Photos strip** on a series' edit page: thumbnails with drag or arrows to reorder, ★ for the cover, remove, and add photos; it replaces the Cover Photo, Photos (ordered) and Photo order controls
+- **Series panel** on a photo's edit page, also on an unsaved photo (applied on first save) and on drafts. Every admin screen reads series membership from one place (`membership.ts`), so they agree; the dashboard's **Latest uploads** widget shows each photo's series
+- Link cards: each photo and series gets its own 1200×630 `og:image` (a print with the monthly card's border and vignette, the title, date or series name, and the handle), drawn in the deploy workflow by `scripts/gen-photo-cards.mjs` (`npm run gen:cards`). `src/lib/og-cards.json` lists which card matches which photo; a photo added or edited since the last deploy shares the photo itself until the next deploy
+- Deploy on publish: publishing a photo or series starts the deploy workflow through the GitHub API (Memories plugin `content:afterPublish`), so its link card is made within minutes. Needs a GitHub token in the plugin settings; without one nothing changes. Deploys queue instead of cancelling a running one
+- `npm run check:a11y` scans the home and 404 pages with axe at 1440 and 390 wide
+
+**Changed**
+- Per-photo meta tags: the title is the photo's title (else its date), joined to the site title with " | "; the description is the caption (else date, series and camera). `og:image:width` and `og:image:height` are the photo's real size, and `og:image:type`, `og:image:alt`, `twitter:image:alt` and `og:locale` are added. Photo pages emit `article:published_time`, `article:modified_time`, `article:author`, `article:section` (the series) and `article:tag`; series pages are shared with their cover photo. An SEO-panel title or description overrides the generated one. No location data is read; the site stays `noindex`
+- The photo form folds its eight camera fields into one "Camera details" line with Edit; choosing a photo fills the blank title and camera fields at once
+- Media and Calendar are hidden from the admin menu
+- Photo files are filed in media-library folders ("Photos", "Photos: download copies", "Photos: thumbnails")
+- The Atom feed lists the latest 50 entries (was 15)
+- The working rules are in `AGENTS.md`; `CLAUDE.md` imports it. The pre-push checklist and release steps are in `.claude/skills/release/SKILL.md`; release headings read `## date (vX.Y.Z)`; `scripts/release-notes.sh` prints a version's block as release notes
+- Pull requests are checked (tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc`; `.editorconfig` records the indent per file type
+- The deploy workflow checks the Worker size before deploying and requests the home page afterwards
+
+**Fixed**
+- Feed entries are dated by when the photo was published, not when it was taken, and the newest uploads come first
+- The Atom feed has its own `<updated>` timestamp first (newest entry change); it was the first photo's date taken
+- Accessibility: low-contrast footer, empty-gallery and series hint text, the view toggle outside any landmark, a 404 with no `<main>`, and the closed series viewer staying in the accessibility tree (now `visibility: hidden` until opened)
+
+**Performance**
+- Large photos upload faster: the thumbnail is made from the resized image, and the original uploads alongside the two copies
+- Smart Placement runs the Worker near the D1 database (North America) instead of near the editor; each admin database call used to cross an ocean from India
+- The text fonts and the four icons are served from `emdash/public/fonts/` (latin woff2, `font-display: swap`; the icon font is subset to 59 KB) instead of Google Fonts, so pages make no third-party request. A new icon needs the subset rebuilt
+
+**Security**
+- Every response carries security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and a CSP that limits framing, `<base>`, plugins and form targets; scripts and styles are not restricted yet) from `src/middleware.ts` and `src/lib/headers.ts`
 
 ---
 
