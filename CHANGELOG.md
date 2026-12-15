@@ -10,11 +10,40 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 **Added**
 - Smaller copies of photos for smaller screens and slower connections: the grid, lightbox, series viewer and photo pages offer Cloudflare-resized copies (AVIF or WebP) through `srcset`, and each browser picks the smallest one that stays sharp. Large and retina screens still get the full files, and the download button always gives the full file. Off until the `IMAGE_RESIZING` repository variable is set to `on`
-
 - Public pages, scroll data and the feed are kept at Cloudflare for visitors (an hour, then refreshed in the background; changes in the admin purge them), so the home page no longer rebuilds from the database for every visitor (0.8 to 2.9 s before the first byte from India, down to about 0.3 s once cached). Signed-in editors always get fresh pages
 
 **Fixed**
 - Icons, fonts, stylesheets and scripts were re-checked with the server on every page view (`max-age=0`), about 20 round trips that are slow from India. `public/_headers` now caches fonts for a week and stylesheets and scripts for 10 minutes (then refreshed in the background). The icon font and VT323 are preloaded with the page, so icons no longer wait for the stylesheet before they appear
+
+**Changed**
+- Release policy: only major versions (`vX.0.0`) get a GitHub release; minor and patch versions are tags only. AGENTS.md, CLAUDE.md and the release skill say so
+
+---
+
+## 2026-12-15 (v5.6.1)
+
+The photo viewer no longer slides under Safari's bottom bar on iPhone, and the page behind it no longer scrolls.
+
+**Fixed**
+- With the photo viewer open on a phone, the page behind it could still scroll. The page is now locked at every width, and the viewer and the series overlay stop scroll from passing through to it (`overscroll-behavior: contain`); closing the viewer from the series overlay leaves the page locked for the overlay
+- On iOS Safari the bottom of the photo viewer and of the photo page (the tabs and prev/next) sat behind the browser's bottom toolbar. The mobile height was `100dvh` followed by a `100vh` "fallback", and the later rule won everywhere, so the viewer was as tall as the page with the toolbar hidden. The fallback now comes first, so browsers that know `dvh` use it
+
+---
+
+## 2026-12-15 (v5.6.0)
+
+Link cards show the description, the series card is the gallery's folder, and the card fonts no longer depend on a download.
+
+**Changed**
+- Photo link cards read series (when there is one), title, description, then the date. The description is the caption, at most three lines
+- Series link cards are the gallery's folder: three prints peeking out of a kraft-paper folder with its grain, tab and fold lines, and the description, title, photo count and *series* badge on its face
+- The print edge on every card (photo, series folder and the monthly home card) is the site's aged-paper tone `#ddd6cc` and thinner (7px; 5px on the folder's prints), where it was 12px cream
+- A long series name or camera line on a photo card is cut with an ellipsis instead of running into the print
+- Card signatures include the description, so editing a caption makes a new card at the next deploy
+- `seriesDescription` is part of each series member in the gallery data
+
+**Fixed**
+- Card fonts come from the woff2 files in `public/fonts/`, not from GitHub or Google at deploy time, so a failed download can no longer leave a card in a system font. Regular weight was also drawing as Medium; it now has its own family name. With a font missing, no cards are made and pages share the photo. AGENTS.md's font trap says so
 
 ---
 
