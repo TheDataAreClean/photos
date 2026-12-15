@@ -140,7 +140,7 @@ This site follows the shared site standard (the `site-standard` skill: rule ids 
 
 ## Releases
 
-Semver per [CHANGELOG.md](CHANGELOG.md); every version gets an annotated tag and a GitHub release whose notes are its CHANGELOG block. Never tag content changes. Steps: [the release skill](.claude/skills/release/SKILL.md).
+Semver per [CHANGELOG.md](CHANGELOG.md); every version gets an annotated tag. Only a **major** version (`vX.0.0`) also gets a GitHub release, whose notes are its CHANGELOG block; minor and patch versions are tags only, so the Releases tab lists majors. Never tag content changes. Steps: [the release skill](.claude/skills/release/SKILL.md).
 
 **Commit convention:** `{Type}: {description}` — types: `Add` `Fix` `Update` `Refactor` `Docs` `Chore`.
 
