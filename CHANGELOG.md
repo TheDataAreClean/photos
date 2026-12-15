@@ -8,6 +8,14 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+Nothing yet.
+
+---
+
+## 2026-12-15 (v5.7.1)
+
+The feed shows a series' description and keeps a series when its first photo is unpublished or deleted.
+
 **Fixed**
 - A series in the feed shows the series' own description instead of its first photo's caption, and its cover photo (else its first published one)
 - A series no longer drops out of the feed when its first photo is unpublished or deleted: it stays for as long as any of its photos is published, dated by its earliest published photo so readers don't see it again as new
