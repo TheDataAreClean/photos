@@ -7,6 +7,7 @@
   align-items: stretch;
   justify-content: center;
   overflow-y: auto;
+  overscroll-behavior: contain; /* scrolling past the end never moves the page behind */
   -webkit-overflow-scrolling: touch; /* smooth scroll on iOS Safari */
 }
 

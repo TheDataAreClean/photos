@@ -350,8 +350,8 @@
     setMetaOpen(window.innerWidth > DESKTOP_BREAKPOINT);
 
     lightboxEl.hidden = false;
-    // Lock page scroll on desktop; on mobile the lightbox itself scrolls
-    if (window.innerWidth > DESKTOP_BREAKPOINT) document.body.style.overflow = 'hidden';
+    // Lock the page behind the viewer at every width (on mobile the lightbox itself scrolls)
+    document.body.style.overflow = 'hidden';
 
     // Backdrop fade
     lightboxEl.animate(
