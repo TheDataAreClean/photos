@@ -2,13 +2,14 @@
 // scripts/gen-photo-cards.mjs. Pure, so it is unit-tested with plain Node.
 //
 // Grid shared by every card (same as the monthly home card, scripts/og-image.cjs):
-// 42px side margin, 12px cream print border, text column 458px wide, the handle
+// 42px side margin, 7px aged-paper print border, text column 458px wide, the handle
 // bottom right. Landscape photos sit on the right with the text on the left;
 // portrait and square photos may sit on either side.
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
-export const PRINT_BORDER = 12;
+export const PRINT_BORDER = 7;
+export const PRINT_COLOR = "#ddd6cc"; // --paper-aged, the site's print edge
 export const MARGIN = 42;
 
 export interface Rect {
@@ -94,15 +95,18 @@ export function photoLayout(slug: string, aspectRatio: number | null | undefined
 	};
 }
 
-/** Three prints fanned on the left, text on the right. Fewer photos, fewer prints. */
-export function seriesLayout(count: number): CardLayout {
-	const all: Rect[] = [
-		{ cx: 175, cy: 304, w: 230, h: 308, rot: -8 },
-		{ cx: 335, cy: 253, w: 250, h: 334, rot: 2 },
-		{ cx: 495, cy: 304, w: 230, h: 308, rot: 8 },
+/** The series card is the gallery's folder, centred: prints peek out of the top, text sits on its face. */
+export const FOLDER = { x: 235, y: 40, w: 730, h: 490 };
+
+/** Up to three prints, as fractions of the folder's width. The middle one is drawn last. */
+export function seriesLayout(count: number): { folder: typeof FOLDER; prints: { left: number; rot: number }[] } {
+	const all = [
+		{ left: 0, rot: -8 },
+		{ left: 0.32, rot: 0.5 },
+		{ left: 0.64, rot: 7 },
 	];
-	const prints = count >= 3 ? all : count === 2 ? [all[0], all[2]].map((p, i) => ({ ...p, cx: 250 + i * 150 })) : [{ ...all[1], cx: 350 }];
-	return { prints, text: { x: 700, w: 458 } };
+	const prints = count >= 3 ? all : count === 2 ? [{ left: 0.12, rot: -6 }, { left: 0.52, rot: 5 }] : [{ left: 0.32, rot: 0.5 }];
+	return { folder: FOLDER, prints };
 }
 
 // ── What a card says ───────────────────────────────────────────────────────
@@ -117,6 +121,7 @@ export interface CardPhoto {
 	seriesOrder?: number | null;
 	seriesCount?: number;
 	exif: { camera: string | null; aperture: string | null; iso: number | null };
+	description?: string | null;
 	url: { thumb: string };
 }
 
@@ -124,7 +129,9 @@ export interface CardText {
 	/** Small line above the title, shown in capitals. */
 	eyebrow: string | null;
 	title: string;
-	/** Small line below the title. */
+	/** The caption or series description, under the title. */
+	description: string | null;
+	/** Small line below the description: the date, or the photo count. */
 	meta: string | null;
 }
 
@@ -136,18 +143,22 @@ const longDateUTC = (iso: string | null) => {
 		: d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 };
 
-/** Titled: series / title / date. Untitled: series / date / camera line. */
+/** Titled: series / title / description / date. Untitled: series / date / description / camera line. */
 export function photoCardText(p: CardPhoto): CardText {
 	const date = longDateUTC(p.dateTaken);
 	const gear = [p.exif.camera, p.exif.aperture, p.exif.iso ? `ISO ${p.exif.iso}` : null].filter(Boolean).join(" · ");
 	const eyebrow = p.seriesTitle || null;
-	if (p.title) return { eyebrow, title: p.title, meta: date || null };
-	return { eyebrow, title: date || "Untitled", meta: gear || null };
+	const description = flat(p.description);
+	if (p.title) return { eyebrow, title: p.title, description, meta: date || null };
+	return { eyebrow, title: date || "Untitled", description, meta: gear || null };
 }
 
-export const seriesCardText = (title: string, count: number): CardText => ({
+const flat = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim() || null;
+
+export const seriesCardText = (title: string, count: number, description?: string | null): CardText => ({
 	eyebrow: "Series",
 	title,
+	description: flat(description),
 	meta: `${count} photo${count === 1 ? "" : "s"}`,
 });
 
@@ -155,12 +166,12 @@ export const seriesCardText = (title: string, count: number): CardText => ({
 
 export function photoCardSignature(p: CardPhoto): string {
 	const t = photoCardText(p);
-	return hex(hash(JSON.stringify([t.eyebrow, t.title, t.meta, p.aspectRatio, p.url.thumb])));
+	return hex(hash(JSON.stringify([t.eyebrow, t.title, t.description, t.meta, p.aspectRatio, p.url.thumb])));
 }
 
-export function seriesCardSignature(title: string, members: CardPhoto[]): string {
+export function seriesCardSignature(title: string, members: CardPhoto[], description?: string | null): string {
 	const first = members.slice(0, 3).map((m) => [m.id, m.url.thumb]);
-	return hex(hash(JSON.stringify([title, members.length, first])));
+	return hex(hash(JSON.stringify([title, flat(description), members.length, first])));
 }
 
 export interface CardManifest {

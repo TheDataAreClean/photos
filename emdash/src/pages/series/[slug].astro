@@ -11,7 +11,7 @@ const sp = series[slug];
 if (!sp) return Astro.rewrite("/404");
 if (Astro.cache?.enabled) for (const hint of cacheHints) Astro.cache.set(hint as never);
 const spPhotos = seriesPhotos(photos, slug);
-const card = cardFor(cards, "series", slug, seriesCardSignature(sp.title, spPhotos), `${sp.title}: a series of ${spPhotos.length} photos`);
+const card = cardFor(cards, "series", slug, seriesCardSignature(sp.title, spPhotos, sp.description), `${sp.title}: a series of ${spPhotos.length} photos`);
 ---
 
 <Base meta={seriesPageMeta(sp, spPhotos, card)} content={{ collection: "series", id: sp.entryId, slug }}>

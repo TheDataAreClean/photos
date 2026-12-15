@@ -12,6 +12,23 @@ Nothing yet.
 
 ---
 
+## 2026-12-15 (v5.6.0)
+
+Link cards show the description, the series card is the gallery's folder, and the card fonts no longer depend on a download.
+
+**Changed**
+- Photo link cards read series (when there is one), title, description, then the date. The description is the caption, at most three lines
+- Series link cards are the gallery's folder: three prints peeking out of a kraft-paper folder with its grain, tab and fold lines, and the description, title, photo count and *series* badge on its face
+- The print edge on every card (photo, series folder and the monthly home card) is the site's aged-paper tone `#ddd6cc` and thinner (7px; 5px on the folder's prints), where it was 12px cream
+- A long series name or camera line on a photo card is cut with an ellipsis instead of running into the print
+- Card signatures include the description, so editing a caption makes a new card at the next deploy
+- `seriesDescription` is part of each series member in the gallery data
+
+**Fixed**
+- Card fonts come from the woff2 files in `public/fonts/`, not from GitHub or Google at deploy time, so a failed download can no longer leave a card in a system font. Regular weight was also drawing as Medium; it now has its own family name. With a font missing, no cards are made and pages share the photo
+
+---
+
 ## 2026-12-15 (v5.5.0)
 
 The admin for photos and series is rebuilt around how it is used: upload with a review step, a photo grid, one series editor, and series that read the same on every screen. Replaces the bulk upload page and Photo order panel of v5.2.0.

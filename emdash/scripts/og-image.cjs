@@ -123,7 +123,27 @@ async function fetchBuf(url, headers = {}) {
   });
 }
 
+// The site's own font files, committed under public/fonts: no download, so a card
+// can't lose its fonts to a network failure. The downloads below are a fallback only.
+const FONT_DIR = path.join(__dirname, '..', 'public', 'fonts');
+const SITE_FONTS = [
+  // Regular has a family of its own: the canvas keeps one face per family name, so two
+  // weights under one name would both draw as whichever was registered last.
+  ['ibm-plex-sans-latin-400-normal.woff2', 'IBM Plex Sans Regular'],
+  ['ibm-plex-sans-latin-500-normal.woff2', 'IBM Plex Sans'],
+  ['schoolbell-latin-400-normal.woff2',    'Schoolbell'],
+  ['vt323-latin-400-normal.woff2',         'VT323'],
+];
+
+function registerSiteFonts() {
+  return SITE_FONTS.every(([file, family]) => {
+    try { return !!GlobalFonts.registerFromPath(path.join(FONT_DIR, file), family); } catch { return false; }
+  });
+}
+
 async function ensureFonts() {
+  if (registerSiteFonts()) return;
+  console.warn('  Cards: the fonts in public/fonts did not load — trying to download them');
   const schoolbellPath = path.join(CACHE_DIR, 'schoolbell.ttf');
   const ibmPath        = path.join(CACHE_DIR, 'ibm-plex-sans-500.ttf');
 
@@ -233,7 +253,7 @@ function drawVignette(ctx) {
 async function drawCard(ctx, imgBuf, card) {
   const cardW = W * card.w / 100;
   const cardH = cardW * card.ar;
-  const pad   = W * 0.01; // 1% of canvas width = ~12px
+  const pad   = W * 0.006; // 0.6% of canvas width = ~7px, as thin as the photo cards
 
   const x = card.left  !== undefined
     ? W * card.left  / 100
@@ -254,8 +274,8 @@ async function drawCard(ctx, imgBuf, card) {
   ctx.shadowOffsetX = 0;
   ctx.shadowOffsetY = 2;
 
-  // White card border
-  ctx.fillStyle = '#f0ece4';
+  // Print edge, in the site's aged-paper tone
+  ctx.fillStyle = '#ddd6cc';
   ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
 
   // Deeper shadow layer drawn separately (ctx.shadowBlur only applies once per fill)
@@ -268,7 +288,7 @@ async function drawCard(ctx, imgBuf, card) {
   ctx.shadowBlur    = 0;
   ctx.shadowOffsetY = 0;
 
-  // Photo — clipped to content area (inside the white border)
+  // Photo — clipped to content area (inside the print edge)
   if (imgBuf) {
     const ix = -cardW / 2 + pad;
     const iy = -cardH / 2 + pad;
@@ -313,7 +333,7 @@ function drawText(ctx) {
   ctx.shadowOffsetY = 0;
 
   // Subtitle
-  ctx.font          = '400 20px "IBM Plex Sans", sans-serif';
+  ctx.font          = '400 20px "IBM Plex Sans Regular", sans-serif';
   ctx.letterSpacing = '3px';
   ctx.fillStyle     = '#c4a882';
   ctx.globalAlpha   = 0.72;

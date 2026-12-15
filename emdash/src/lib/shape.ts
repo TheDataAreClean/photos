@@ -67,6 +67,7 @@ export interface GalleryPhoto {
 	series: string | null;
 	seriesOrder: number | null;
 	seriesTitle?: string | null;
+	seriesDescription?: string | null;
 	seriesCount?: number;
 	sidecarUpdatedAt: string | null;
 	/** EmDash entry ID, for the edit button and inline editing. */

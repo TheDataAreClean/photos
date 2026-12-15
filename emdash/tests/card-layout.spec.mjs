@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
 	cardFor,
 	fit,
+	FOLDER,
+	PRINT_BORDER,
 	hash,
 	photoCardSignature,
 	photoCardText,
@@ -63,8 +65,8 @@ test("the print keeps its aspect ratio and stays on the canvas, clear of the tex
 			const { prints, text } = photoLayout(`s${i}`, ar);
 			const p = prints[0];
 			const rad = (Math.abs(p.rot) * Math.PI) / 180;
-			const ow = p.w + 24;
-			const oh = p.h + 24;
+			const ow = p.w + 2 * PRINT_BORDER;
+			const oh = p.h + 2 * PRINT_BORDER;
 			const bw = ow * Math.cos(rad) + oh * Math.sin(rad);
 			const bh = oh * Math.cos(rad) + ow * Math.sin(rad);
 			assert.ok(p.cx - bw / 2 >= 0 && p.cx + bw / 2 <= 1200, `x ${ar} ${i}`);
@@ -76,22 +78,34 @@ test("the print keeps its aspect ratio and stays on the canvas, clear of the tex
 	}
 });
 
-test("series: up to three prints fanned, text on the right", () => {
+test("series: the folder, with up to three prints peeking out of it", () => {
 	assert.equal(seriesLayout(12).prints.length, 3);
 	assert.equal(seriesLayout(2).prints.length, 2);
 	assert.equal(seriesLayout(1).prints.length, 1);
-	assert.equal(seriesLayout(3).text.x, 700);
+	assert.deepEqual(seriesLayout(3).folder, FOLDER);
+	assert.ok(FOLDER.x >= 0 && FOLDER.x + FOLDER.w <= 1200 && FOLDER.y >= 0 && FOLDER.y + FOLDER.h <= 560);
 });
 
 test("card text: titled and untitled photos, and series", () => {
-	assert.deepEqual(photoCardText(photo()), { eyebrow: "Wires", title: "Imitate", meta: "March 21, 2026" });
+	assert.deepEqual(photoCardText(photo()), { eyebrow: "Wires", title: "Imitate", description: null, meta: "March 21, 2026" });
 	assert.deepEqual(photoCardText(photo({ title: null, series: null, seriesTitle: null })), {
 		eyebrow: null,
 		title: "March 21, 2026",
+		description: null,
 		meta: "Fujifilm X-T50 · f/4 · ISO 200",
 	});
-	assert.deepEqual(seriesCardText("Wires", 1), { eyebrow: "Series", title: "Wires", meta: "1 photo" });
+	assert.deepEqual(seriesCardText("Wires", 1), { eyebrow: "Series", title: "Wires", description: null, meta: "1 photo" });
 	assert.equal(seriesCardText("Wires", 12).meta, "12 photos");
+});
+
+test("the description goes on the card as one line of text, and changes the card", () => {
+	const caption = "Place them by\nyour favourite   books.";
+	assert.equal(photoCardText(photo({ description: caption })).description, "Place them by your favourite books.");
+	assert.equal(seriesCardText("Wires", 3, "  A shrine\nfor cats ").description, "A shrine for cats");
+	assert.notEqual(photoCardSignature(photo()), photoCardSignature(photo({ description: "New" })));
+	const m = [photo({ id: "a" })];
+	assert.notEqual(seriesCardSignature("Wires", m), seriesCardSignature("Wires", m, "A shrine"));
+	assert.equal(seriesCardSignature("Wires", m, "A  shrine"), seriesCardSignature("Wires", m, "A shrine"));
 });
 
 test("a card is used only while its photo is unchanged", () => {
