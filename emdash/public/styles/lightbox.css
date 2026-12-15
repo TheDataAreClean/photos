@@ -411,8 +411,8 @@
     z-index: 6;
     padding: 0;
     gap: 0;
-    height: 100dvh;           /* fill full viewport */
     height: 100vh;            /* fallback */
+    height: 100dvh;           /* fill the visible viewport; must come after 100vh or iOS Safari keeps the tall one */
   }
 
   /* ── Photo: fills remaining space above meta ── */

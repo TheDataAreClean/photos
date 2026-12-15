@@ -12,6 +12,15 @@ Nothing yet.
 
 ---
 
+## 2026-12-15 (v5.6.1)
+
+The photo viewer no longer slides under Safari's bottom bar on iPhone.
+
+**Fixed**
+- On iOS Safari the bottom of the photo viewer and of the photo page (the tabs and prev/next) sat behind the browser's bottom toolbar. The mobile height was `100dvh` followed by a `100vh` "fallback", and the later rule won everywhere, so the viewer was as tall as the page with the toolbar hidden. The fallback now comes first, so browsers that know `dvh` use it
+
+---
+
 ## 2026-12-15 (v5.6.0)
 
 Link cards show the description, the series card is the gallery's folder, and the card fonts no longer depend on a download.
