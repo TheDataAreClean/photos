@@ -3,13 +3,13 @@ import Lightbox from "../../components/Lightbox.astro";
 import Base from "../../layouts/Base.astro";
 import { cardFor, seriesCardSignature } from "../../lib/card-layout";
 import cards from "../../lib/og-cards.json";
-import { loadGallery, scriptJson, seriesPageMeta, seriesPhotos } from "../../lib/gallery";
+import { cacheForVisitors, freshGallery, loadGallery, scriptJson, seriesPageMeta, seriesPhotos } from "../../lib/gallery";
 
 const slug = Astro.params.slug ?? "";
-const { photos, series, cacheHints } = await loadGallery({ fresh: !!Astro.locals.user });
+const { photos, series, cacheHints } = await loadGallery({ fresh: freshGallery(Astro.cache, Astro.locals.user) });
 const sp = series[slug];
 if (!sp) return Astro.rewrite("/404");
-if (Astro.cache?.enabled) for (const hint of cacheHints) Astro.cache.set(hint as never);
+cacheForVisitors(Astro.cache, Astro.locals.user, cacheHints);
 const spPhotos = seriesPhotos(photos, slug);
 const card = cardFor(cards, "series", slug, seriesCardSignature(sp.title, spPhotos), `${sp.title}: a series of ${spPhotos.length} photos`);
 ---

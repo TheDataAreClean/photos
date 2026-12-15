@@ -15,6 +15,7 @@ import {
 } from "./shape";
 
 export * from "./shape";
+export * from "./visitor-cache.ts";
 
 interface SeriesData {
 	id: string;

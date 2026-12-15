@@ -4,7 +4,7 @@ import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import { cardFor, photoCardSignature } from "../../lib/card-layout";
 import cards from "../../lib/og-cards.json";
-import { IMAGE_RESIZING, loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
+import { cacheForVisitors, freshGallery, IMAGE_RESIZING, loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
 // The previous (Eleventy) site served images at /photos/<id>@800.webp etc. Feed readers and
 // shared previews still hold those URLs, so send them to the matching media file.
@@ -16,9 +16,9 @@ if (legacy) {
   const u = toGalleryPhoto(entry.id, entry.data, MEDIA_BASE).url;
   return Astro.redirect(legacy[2] === "800" ? u.thumb : legacy[3] ? u.download : u.display, 301);
 }
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
-const { photos, series } = await loadGallery({ fresh: !!Astro.locals.user });
+const { photos, series, cacheHints } = await loadGallery({ fresh: freshGallery(Astro.cache, Astro.locals.user) });
+cacheForVisitors(Astro.cache, Astro.locals.user, [cacheHint, ...cacheHints]);
 // The entry itself, so an editor sees their draft; series membership from the gallery.
 const listed = photos.find((p) => p.id === entry.id);
 const photo = { ...toGalleryPhoto(entry.id, entry.data, MEDIA_BASE, IMAGE_RESIZING), tags: listed?.tags ?? [], series: listed?.series ?? null };

@@ -203,6 +203,7 @@ The script also rewrites `src/lib/og-cards.json` (committed empty): a signature 
 | Home, photo and series pages, `/data/*.json`, `/feed.xml` | Browser 60 seconds, for visitors only |
 | Signed-in editors | No caching, so edits show at once |
 | Gallery query | 30 seconds per Worker instance, skipped for signed-in editors |
+| Public pages, `/data/photos-N.json`, `/feed.xml` | Cloudflare's Workers cache (`"cache"` in `wrangler.jsonc`, `cacheCloudflare()` in `astro.config.mjs`) keeps them an hour for signed-out visitors, then serves them stale for up to a day while a fresh copy renders. Publishing or editing in the admin purges them by tag. Signed-in editors are never served or stored (`Vary: Cookie`, and `cacheForVisitors` turns caching off for them). `src/lib/visitor-cache.ts`. Not active in `npm run dev` |
 
 Optional `PUBLIC_MEDIA_BASE` (a build-time env var) serves media from a public R2 domain instead of the Worker, which takes images off the Worker's request quota.
 

@@ -1,14 +1,15 @@
 import type { APIRoute } from "astro";
 import { getSiteSettings } from "emdash";
 
-import { feedEntries, loadGallery, site, type GalleryPhoto } from "../lib/gallery";
+import { cacheForVisitors, feedEntries, freshGallery, loadGallery, site, type GalleryPhoto } from "../lib/gallery";
 
 // Atom feed: the 50 most recently published, each series collapsed to its
 // opening photo. <published> is when it went up on the site, not when it was taken.
-export const GET: APIRoute = async ({ url, locals }) => {
+export const GET: APIRoute = async ({ url, locals, cache }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = (settings?.url || url.origin).replace(/\/$/, "");
-	const { photos } = await loadGallery({ fresh: !!locals.user });
+	const { photos, cacheHints } = await loadGallery({ fresh: freshGallery(cache, locals.user) });
+	cacheForVisitors(cache, locals.user, cacheHints);
 
 	const feedPhotos = feedEntries([...photos], 50);
 
