@@ -24,7 +24,7 @@ const css = `
 .m-pri{background:#1a73e8;border-color:#1a73e8;color:#fff}
 .m-chips{display:flex;flex-wrap:wrap;gap:8px}
 .m-chip{border:1px solid var(--m-line);border-radius:999px;padding:4px 12px;background:transparent;color:inherit;cursor:pointer;font-size:14px}
-.m-chip[aria-pressed=true]{background:#1f2328;border-color:#1f2328;color:#fff}
+.m-chip[aria-pressed=true]{background:#1a73e8;border-color:#1a73e8;color:#fff}
 .m-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));list-style:none;margin:0;padding:0}
 .m-card{position:relative;overflow:hidden;border:2px solid var(--m-line);border-radius:8px}
 .m-card.on{border-color:#1a73e8}
@@ -32,9 +32,10 @@ const css = `
 .m-blank{background:var(--m-line)}
 .m-cap{display:block;padding:8px;font-size:14px}
 .m-cap b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-cap small{display:block;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-cap small{display:block;color:color-mix(in srgb,currentColor 68%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-tick{position:absolute;top:8px;left:8px;z-index:2;width:28px;height:28px;display:grid;place-items:center;background:rgba(255,255,255,.92);border-radius:6px;cursor:pointer}
 .m-badge{position:absolute;top:8px;right:8px;z-index:2;font-size:12px;padding:2px 8px;border-radius:999px;background:#fff3cd;color:#664d03}
+.m-sq:focus-visible,.m-star:focus-visible,.m-btn:focus-visible,.m-chip:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}
 .m-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:30;max-width:92vw;display:grid;gap:10px;background:#1f2328;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px}
 .m-bar .m-btn{background:#2d333b;border-color:#444;color:#fff;padding:6px 12px}
 .m-bar .m-pri{background:#1a73e8;border-color:#1a73e8}
@@ -50,7 +51,7 @@ const css = `
 .m-sq{display:block;width:100%;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:none;cursor:pointer}
 .m-sq[aria-pressed=true]{border-color:#1a73e8}
 .m-sq img,.m-sq .m-blank{width:100%;aspect-ratio:1;object-fit:cover;display:block}
-.m-sub{color:#777;font-size:13px}
+.m-sub{color:color-mix(in srgb,currentColor 68%,transparent);font-size:13px}
 .m-err{color:#c0262d}
 .m-star-on{color:#f5a623;font-size:20px;background:none;border:0;cursor:pointer}
 .m-star-off{color:#999;font-size:20px;background:none;border:0;cursor:pointer}
@@ -59,11 +60,21 @@ const css = `
 [data-memories]{--m-line:color-mix(in srgb,currentColor 20%,transparent)}
 `;
 
-/** Wrap a screen: injects the styles once and scopes the line colour. */
+let injected = false;
+function ensureStyles() {
+	if (injected || typeof document === "undefined") return;
+	injected = true;
+	const style = document.createElement("style");
+	style.dataset.memoriesStyles = "";
+	style.textContent = css;
+	document.head.appendChild(style);
+}
+
+/** Wrap a screen: the styles go into the page once, scoped by `[data-memories]`. */
 export function Screen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+	ensureStyles();
 	return (
 		<div data-memories className={className}>
-			<style>{css}</style>
 			{children}
 		</div>
 	);

@@ -11,41 +11,35 @@ import { fetchContentList, type ContentEditorPanelContext, type ContentItem } fr
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-import { thumbOf } from "./grid.js";
+import { thumbOf } from "./media.js";
 import { addPhotos, loadSeries, removePhoto, setCover, type SeriesRow } from "./membership.js";
 import { reorderSeries } from "./series.js";
+import { fieldBlock, whenDomChanges } from "./dom.js";
 import { Screen } from "./ui.js";
 
-/** Hide the form's raw reference fields (found by label); the strip below replaces them. */
+/** Hide the form's raw reference fields (found by label); the strip replaces them. Returns where the strip goes. */
 function useHideRawFields(labels: string[]) {
 	const [host, setHost] = React.useState<HTMLElement | null>(null);
 	React.useEffect(() => {
-		const hidden: HTMLElement[] = [];
 		let mount: HTMLElement | null = null;
-		const hide = () => {
-			for (const el of document.querySelectorAll<HTMLElement>("label, h3, span")) {
-				const t = el.textContent?.replace(/\(optional\)/i, "").trim();
-				if (!t || !labels.includes(t)) continue;
-				// The field's block: the label's parent that also holds its reference list.
-				let box: HTMLElement | null = el.parentElement;
-				while (box && box.parentElement && box.parentElement.children.length < 3 && box.parentElement.tagName !== "FORM") box = box.parentElement;
-				if (box && !hidden.includes(box) && !box.querySelector("[data-memories-strip]")) {
-					box.style.display = "none";
-					box.dataset.memoriesHidden = "1";
-					hidden.push(box);
-					if (!mount) {
-						mount = document.createElement("div");
-						box.parentElement?.insertBefore(mount, box);
-						setHost(mount);
-					}
+		const hidden = new Set<HTMLElement>();
+		const stop = whenDomChanges(() => {
+			for (const el of document.querySelectorAll<HTMLElement>("label")) {
+				const text = el.textContent?.replace(/\(optional\)/i, "").trim();
+				if (!text || !labels.includes(text)) continue;
+				const box = fieldBlock(el);
+				if (hidden.has(box) && box.style.display === "none") continue;
+				box.style.display = "none";
+				hidden.add(box);
+				if (!mount?.isConnected) {
+					mount = document.createElement("div");
+					box.parentElement?.insertBefore(mount, box);
+					setHost(mount);
 				}
 			}
-		};
-		hide();
-		const obs = new MutationObserver(hide);
-		obs.observe(document.body, { childList: true, subtree: true });
+		});
 		return () => {
-			obs.disconnect();
+			stop();
 			for (const b of hidden) b.style.display = "";
 			mount?.remove();
 			setHost(null);
@@ -65,20 +59,24 @@ export function SeriesStrip({ entry }: ContentEditorPanelContext) {
 	const [error, setError] = React.useState<string>();
 	const host = useHideRawFields(RAW);
 
+	const photos = React.useRef<Promise<ContentItem[]> | undefined>(undefined);
 	const load = React.useCallback(async () => {
-		const all = await loadSeries();
-		const mine = all.find((s) => s.id === entry.id);
-		setRow(mine);
-		const photos: ContentItem[] = [];
-		let cursor: string | undefined;
-		do {
-			const page = await fetchContentList("photos", { limit: 100, ...(cursor ? { cursor } : {}) });
-			photos.push(...page.items);
-			cursor = page.nextCursor;
-		} while (cursor);
-		setById(new Map(photos.map((p) => [p.id, p])));
+		// Photos (for thumbnails) are read once per page view; membership is re-read after every change.
+		photos.current ??= (async () => {
+			const out: ContentItem[] = [];
+			let cursor: string | undefined;
+			do {
+				const page = await fetchContentList("photos", { limit: 100, ...(cursor ? { cursor } : {}) });
+				out.push(...page.items);
+				cursor = page.nextCursor;
+			} while (cursor);
+			return out;
+		})();
+		const [all, list] = await Promise.all([loadSeries(), photos.current]);
+		setRow(all.find((s) => s.id === entry.id));
+		setById(new Map(list.map((p) => [p.id, p])));
 		const used = new Set(all.flatMap((s) => s.photoIds));
-		setChoices(photos.filter((p) => !used.has(p.id)));
+		setChoices(list.filter((p) => !used.has(p.id)));
 	}, [entry.id]);
 	React.useEffect(() => {
 		void load().catch((e) => setError(e instanceof Error ? e.message : String(e)));

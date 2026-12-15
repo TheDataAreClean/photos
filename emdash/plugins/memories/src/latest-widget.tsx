@@ -2,13 +2,8 @@
 import { fetchContentList, type ContentItem } from "@emdash-cms/admin";
 import * as React from "react";
 
+import { thumbOf as thumb } from "./media.js";
 import { loadSeries, seriesByPhoto, type SeriesRow } from "./membership.js";
-
-const thumb = (item: ContentItem) => {
-	const image = item.data.image as { id?: string; meta?: { storageKey?: string; variants?: { thumb?: { storageKey?: string } } } } | null;
-	const key = image?.meta?.variants?.thumb?.storageKey ?? image?.meta?.storageKey ?? image?.id;
-	return key ? `/_emdash/api/media/file/${encodeURIComponent(key)}` : undefined;
-};
 
 export function LatestUploadsWidget() {
 	const [items, setItems] = React.useState<ContentItem[]>();

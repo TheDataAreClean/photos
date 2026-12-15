@@ -66,7 +66,6 @@ export function BulkUploadPage() {
 	const [newTitle, setNewTitle] = React.useState("");
 	const [tags, setTags] = React.useState("");
 	const [cover, setCoverKey] = React.useState<string>();
-	const [drag, setDrag] = React.useState<number | null>(null);
 	const [saving, setSaving] = React.useState(false);
 	const [result, setResult] = React.useState<{ text: string; seriesId?: string; failed: boolean }>();
 	const input = React.useRef<HTMLInputElement>(null);
@@ -162,7 +161,8 @@ export function BulkUploadPage() {
 		const problems: string[] = [];
 		for (const it of ready) {
 			const title = it.title.trim() || "Untitled";
-			const slug = photoSlug(it.title.trim(), it.exif?.date_taken);
+			// Untitled photos get a short random tail, so two of them on one day don't collide.
+			const slug = photoSlug(it.title.trim() || `untitled-${Math.random().toString(36).slice(2, 6)}`, it.exif?.date_taken);
 			try {
 				let created;
 				// A taken slug (same title or file uploaded twice) gets -2, -3, … instead of failing.
@@ -280,7 +280,7 @@ export function BulkUploadPage() {
 						}}
 					>
 						<p className="m-sub">
-							Drop photos here, or choose several. They upload while you fill in the details; nothing goes live until you press Publish.
+							Drop photos here, or choose several. They upload while you fill in the details; nothing goes live until you press Publish. Use the arrows to set the order.
 						</p>
 						<input
 							ref={input}
@@ -299,14 +299,6 @@ export function BulkUploadPage() {
 						{items.map((it, i) => (
 							<li
 								key={it.key}
-								draggable={it.state !== "uploading" || items.length > 1}
-								onDragStart={() => setDrag(i)}
-								onDragOver={(e) => e.preventDefault()}
-								onDrop={(e) => {
-									e.stopPropagation();
-									if (drag !== null) move(drag, i);
-									setDrag(null);
-								}}
 								className="m-row"
 							>
 								<span className="m-stack">

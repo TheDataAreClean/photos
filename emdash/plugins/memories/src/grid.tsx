@@ -7,23 +7,17 @@
 import { createContent, fetchContentList, publishContent, type ContentItem } from "@emdash-cms/admin";
 import * as React from "react";
 
+import { thumbOf } from "./media.js";
 import { addPhotos, loadSeries, seriesByPhoto, type SeriesRow } from "./membership.js";
 import { addTags } from "./terms.js";
 import { parseTags } from "./text.js";
 import { Screen } from "./ui.js";
 import { explain } from "./upload.js";
 
-export const thumbOf = (item: ContentItem) => {
-	const image = item.data.image as { id?: string; meta?: { storageKey?: string; variants?: { thumb?: { storageKey?: string } } } } | null;
-	const key = image?.meta?.variants?.thumb?.storageKey ?? image?.meta?.storageKey ?? image?.id;
-	return key ? `/_emdash/api/media/file/${encodeURIComponent(key)}` : undefined;
-};
-
 const NEW = "__new";
 
 export function PhotoGridPage() {
 	const [photos, setPhotos] = React.useState<ContentItem[]>();
-	const [more, setMore] = React.useState<string>();
 	const [series, setSeries] = React.useState<SeriesRow[]>([]);
 	const [filter, setFilter] = React.useState("all");
 	const [q, setQ] = React.useState("");
@@ -35,10 +29,16 @@ export function PhotoGridPage() {
 	const [busy, setBusy] = React.useState(false);
 	const [note, setNote] = React.useState<string>();
 
-	const load = React.useCallback(async (cursor?: string) => {
-		const page = await fetchContentList("photos", { limit: 100, ...(cursor ? { cursor } : {}) });
-		setPhotos((cur) => (cursor ? [...(cur ?? []), ...page.items] : page.items));
-		setMore(page.nextCursor);
+	// Every page, shown as it arrives, so the filters and their counts cover all photos.
+	const load = React.useCallback(async () => {
+		let cursor: string | undefined;
+		let all: ContentItem[] = [];
+		do {
+			const page = await fetchContentList("photos", { limit: 100, ...(cursor ? { cursor } : {}) });
+			all = [...all, ...page.items];
+			setPhotos(all);
+			cursor = page.nextCursor;
+		} while (cursor);
 	}, []);
 	const refreshSeries = React.useCallback(() => loadSeries().then(setSeries).catch(() => setSeries([])), []);
 	React.useEffect(() => {
@@ -117,7 +117,7 @@ export function PhotoGridPage() {
 			</div>
 			<div className="m-head">
 				<div className="m-chips">
-					{chip("all", `All${photos ? ` ${photos.length}${more ? "+" : ""}` : ""}`)}
+					{chip("all", `All${photos ? ` ${photos.length}` : ""}`)}
 					{chip("drafts", `Drafts ${drafts}`)}
 					{chip("none", `Not in a series ${loose}`)}
 					{series.map((s) => chip(s.id, `${s.title} ${s.photoIds.length}`))}
@@ -167,12 +167,6 @@ export function PhotoGridPage() {
 					})}
 				</ul>
 			)}
-			{more ? (
-				<button type="button" className="m-btn" style={{ justifySelf: "center" }} onClick={() => void load(more)}>
-					Load more
-				</button>
-			) : null}
-
 			{picked.size ? (
 				<div className="m-bar">
 					<div className="m-line">

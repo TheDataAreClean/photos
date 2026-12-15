@@ -43,11 +43,12 @@ export function SeriesPanel({ entry }: ContentEditorPanelContext) {
 		void load().catch((e) => setError(e instanceof Error ? e.message : String(e)));
 	}, [load]);
 
-	// First save of a photo that had series chosen: apply them now.
+	// First save of a photo that had series chosen: apply them now. Only to a photo created after
+	// the choice was made, so a choice left over from an abandoned form never lands on another photo.
 	React.useEffect(() => {
 		if (!saved || !all) return;
 		const wait = readPending();
-		if (!wait || Date.now() - wait.at > 10 * 60_000) return;
+		if (!wait || Date.parse(entry.createdAt) < wait.at - 5000 || Date.now() - wait.at > 10 * 60_000) return;
 		writePending([]);
 		void (async () => {
 			try {
@@ -57,7 +58,7 @@ export function SeriesPanel({ entry }: ContentEditorPanelContext) {
 				setError(e instanceof Error ? e.message : String(e));
 			}
 		})();
-	}, [saved, all, entry?.id, load]);
+	}, [saved, all, entry?.id, entry?.createdAt, load]);
 
 	const run = async (job: () => Promise<void>) => {
 		setBusy(true);

@@ -46,19 +46,19 @@ jobs:
         env:
           SITE_URL: ${{ vars.EMDASH_SITE_URL }}
 
-      - name: Worker size
-        run: npm run build && npm run check:size
-
       # One 1200×630 card per photo and series (public/og/, plus the list of which
       # cards match which photo). Never fails the build: a photo without a matching
-      # card shares the photo itself.
+      # card shares the photo itself. Before the build, so it is the only build.
       - name: Generate photo link cards
         run: node scripts/gen-photo-cards.mjs
         env:
           SITE_URL: ${{ vars.EMDASH_SITE_URL }}
 
-      - name: Build and deploy
-        run: npm run deploy
+      - name: Build and check Worker size
+        run: npm run build && npm run check:size
+
+      - name: Deploy
+        run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
