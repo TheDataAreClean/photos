@@ -14,7 +14,6 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - Update: a photo can be put in a series before its first save and while it is a draft; every admin screen reads series membership from one place (`membership.ts`) so they agree, and the dashboard widget shows each photo's series
 - Update: the photo form folds its eight camera fields into one "Camera details" line with Edit
 - Update: Media and Calendar are hidden from the admin menu
-
 - Add: **Upload photos** admin page: bulk upload of many photos at once, optionally into an existing or new series (file-name order, first photo as cover), published in one step
 - Add: a **Series** panel on a photo's edit page to add the photo to a series or take it out
 - Update: photo files are filed in media-library folders ("Photos", "Photos: download copies", "Photos: thumbnails"); "Tidy existing uploads" moves older ones
@@ -33,6 +32,10 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 - docs: the working rules are in `AGENTS.md`, the cross-tool convention; `CLAUDE.md` imports it (`@AGENTS.md`) and holds only Claude-specific notes
 - docs: CLAUDE.md follows the site standard's shape (quick facts, before you push, traps, triggers, constraints, standard, releases); the pre-push checklist and release steps move to `.claude/skills/release/SKILL.md`; release headings read `## date (vX.Y.Z)`; `scripts/release-notes.sh` prints a version's block as GitHub release notes
 - Chore: pull requests are checked (unit tests, build, Worker size under 3 MiB) by `.github/workflows/check.yml`; Dependabot opens one grouped npm PR and one Actions PR a month; Node is pinned to 24 in `emdash/.nvmrc` for every workflow; `.editorconfig` records the indent per file type
+- Add: link cards: each photo and series gets its own 1200×630 `og:image` instead of the bare photo. A print with the same 12px cream border and vignette as the monthly home card, the title, date or series name, and the handle. Landscape photos sit on the right; portrait and square ones go on either side, with a tilt chosen from the slug, so a photo keeps its card. They are made in the deploy workflow (`scripts/gen-photo-cards.mjs`, `npm run gen:cards`) into `public/og/`, so the Worker still draws nothing. `src/lib/og-cards.json` lists which card matches which photo: a photo added or edited since the last deploy has no matching card and shares the photo itself until the next deploy.
+- Add: deploy on publish: publishing a photo or series starts the deploy workflow (Memories plugin `content:afterPublish`, through the GitHub API), so its link card is made within minutes. Needs a GitHub token in the plugin settings; without one nothing changes. Deploys now queue rather than cancel a running one.
+
+- Update: per-photo meta tags: the title is the photo's title (else its date), joined to the site title with " | ", and the description is the caption (else date, series and camera). `og:image:width` and `og:image:height` are the photo's real size instead of a fixed 1200×630, and `og:image:type`, `og:image:alt`, `twitter:image:alt` and `og:locale` are added. Photo pages also emit `article:published_time`, `article:modified_time`, `article:author`, `article:section` (the series) and `article:tag`. Series pages are shared with their cover photo. A title or description set in the admin's SEO panel overrides the generated one. No location or GPS data is ever read, and the site stays `noindex`.
 
 ---
 

@@ -28,7 +28,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `astro.config.mjs` | Cloudflare adapter, EmDash integration (D1, R2), plugin, admin options (English only, hidden nav items) |
 | `wrangler.jsonc` | Worker config: bindings `DB`, `MEDIA`, `ORIGINALS`, `IMAGES`, `SESSION`; hourly cron; Smart Placement (runs the Worker near the D1 primary, which is in North America) |
 | `seed/seed.json` | Schema applied on first request: `photos` and `series` collections, `tag` taxonomy, site settings (title, tagline, URL) |
-| `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles |
+| `src/layouts/Base.astro` | HTML shell: `<head>`, meta/OG/Twitter tags, feed autodiscovery, fonts, styles. Takes a `meta` prop built by `photoPageMeta` / `seriesPageMeta` in `src/lib/shape.ts` |
 | `src/pages/index.astro` | Gallery index: grid, stack view, infinite scroll |
 | `src/components/Lightbox.astro` | The photo viewer markup shared by the gallery and series pages |
 | `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
@@ -39,7 +39,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
 | `src/middleware.ts` | Turns off sitemaps; caching headers for media and public pages; security headers on every response (`src/lib/headers.ts`) |
-| `plugins/memories/` | Admin plugin: photo upload widget, upload review page, photo grid, series panels, camera-details line, EXIF auto-fill on save |
+| `plugins/memories/` | Admin plugin: photo upload widget, upload review page, photo grid, series panels, camera-details line, EXIF auto-fill on save, deploy on publish (`src/deploy.ts`) |
 | `public/styles`, `public/scripts`, `public/images` | The front end: CSS, gallery scripts, wood-grain texture, favicons |
 | `scripts/gen-og-image.mjs`, `scripts/og-image.cjs` | Monthly OG image (runs in CI before the build; needs `@napi-rs/canvas`) |
 | `tests/*.spec.mjs` | `node --test` unit tests: EXIF formatting, gallery shaping |
@@ -170,6 +170,24 @@ Script load order on the index: `gallery-core.js` (shared card, EXIF, series-car
 - `flipClose` falls back to `zoomClose` (scale and fade) when the origin card is off-screen.
 
 ---
+
+## Page meta tags
+
+Built in `src/lib/shape.ts` (`photoPageMeta`, `seriesPageMeta`) so they are unit-tested, and rendered by `Base.astro`. Home and 404 use the site title, description and the monthly `/og-image.jpg` (1200×630).
+
+| Page | Title | Description | Image |
+|---|---|---|---|
+| Photo | Title, else the date; shown as `<title> \| Memories \| TheDataAreClean` | SEO panel, else caption, else date + series + camera line | Clean display file at its real size, alt from the title; `og:type` is `article` with `article:*` tags |
+| Series | Series title | SEO panel, else description, else "A series of N photos." | Cover photo (else first) |
+
+Only the safe EXIF subset shown on the page (camera, lens, exposure) can appear in a tag. Never add location or GPS. The site is `noindex`, so none of this is for search. It is for link previews. 
+### Link cards
+
+Each photo and series has a generated 1200×630 card used as its `og:image`, in the monthly card's style (12px cream print border, vignette, IBM Plex Sans and Schoolbell). `scripts/gen-photo-cards.mjs` draws them in the deploy workflow into `public/og/photos/<slug>.jpg` and `public/og/series/<slug>.jpg` (git-ignored, like `og-image.jpg`), because the Worker cannot render images. Layout and tilt come from `src/lib/card-layout.ts`: landscape photos print right with text left, portrait photos either side, square photos left, tilt from a hash of the slug.
+
+The script also rewrites `src/lib/og-cards.json` (committed empty): a signature per card built from its title, date or series name, camera line, shape and thumbnail URL. A page uses its card only when the signature still matches, with `?v=<signature>` on the URL so previews refresh. A photo added or edited after the last deploy shares the photo itself until the next deploy. Don't commit changes to `og-cards.json`.
+
+**Deploy on publish.** `plugins/memories` has a `content:afterPublish` hook (`src/deploy.ts`): publishing a photo or series starts the deploy workflow through the GitHub API (`workflow_dispatch`), so the card is ready a few minutes later. It needs a fine-grained GitHub token, this repository only with *Actions: Read and write*, saved in the admin under the Memories plugin settings (stored encrypted). With no token it does nothing, and a failure never blocks publishing. The plugin may reach only `api.github.com`. Deploys queue (`cancel-in-progress: false`), so a second publish waits for the first instead of cancelling a running `wrangler deploy`. Edits to an already published photo don't start a deploy; its card falls back to the photo until the next deploy.
 
 ## Monthly OG image
 
