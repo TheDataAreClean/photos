@@ -8,7 +8,8 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
-Nothing yet.
+**Changed**
+- Release policy: only major versions (`vX.0.0`) get a GitHub release; minor and patch versions are tags only. AGENTS.md, CLAUDE.md and the release skill say so
 
 ---
 
