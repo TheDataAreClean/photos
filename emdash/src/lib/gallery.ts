@@ -111,6 +111,7 @@ async function readGallery(): Promise<Gallery> {
 			photo.series = meta.slug;
 			photo.seriesOrder = order;
 			photo.seriesTitle = meta.title;
+			photo.seriesDescription = meta.description;
 			photo.seriesCount = meta.photos.length;
 		}
 	}
