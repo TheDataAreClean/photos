@@ -14,6 +14,7 @@ All commands, copy-paste ready. Run them from `emdash/` unless noted. See [AGENT
 | Run tests | `npm test` |
 | Regenerate OG image from the live photos | `npm run gen:og` |
 | Same, from another site | `SITE_URL=http://localhost:4321 npm run gen:og` |
+| Regenerate the photo and series link cards (`public/og/`, and rewrites `src/lib/og-cards.json`; don't commit that file's changes) | `npm run gen:cards` |
 | Build and deploy to Cloudflare | `npm run deploy` (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) |
 | Check Worker size (limit 3 MB gzip on Workers Free) | `npm run check:size` (a dry-run deploy; fails over 3072 KiB gzipped) |
 | Accessibility scan (axe on the home and 404 pages at 1440 and 390; the dev server running; `CHROMIUM_PATH` if Playwright's browser isn't installed) | `npm run check:a11y` |

@@ -1,8 +1,10 @@
 name: EmDash deploy
 
 # Deploys emdash/ to Cloudflare Workers (needs the CLOUDFLARE_* secrets).
+# Also started by the Memories plugin whenever a photo or series is published
+# (workflow_dispatch through the GitHub API), so the new link card is made.
 # Runs by hand, and monthly so the OG image (generated at build time from the
-# live photos) picks a fresh set.
+# live photos) picks a fresh set. The per-photo link cards are regenerated on every deploy.
 on:
   workflow_dispatch:
   schedule:
@@ -10,7 +12,9 @@ on:
 
 concurrency:
   group: emdash-deploy
-  cancel-in-progress: true
+  # Publishing starts a deploy, so deploys queue instead of cancelling one that is
+  # already running (a cancelled `wrangler deploy` could be left half done).
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -42,11 +46,19 @@ jobs:
         env:
           SITE_URL: ${{ vars.EMDASH_SITE_URL }}
 
-      - name: Worker size
+      # One 1200×630 card per photo and series (public/og/, plus the list of which
+      # cards match which photo). Never fails the build: a photo without a matching
+      # card shares the photo itself. Before the build, so it is the only build.
+      - name: Generate photo link cards
+        run: node scripts/gen-photo-cards.mjs
+        env:
+          SITE_URL: ${{ vars.EMDASH_SITE_URL }}
+
+      - name: Build and check Worker size
         run: npm run build && npm run check:size
 
-      - name: Build and deploy
-        run: npm run deploy
+      - name: Deploy
+        run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

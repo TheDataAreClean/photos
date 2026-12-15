@@ -2,27 +2,33 @@
 import { fetchContentList, type ContentItem } from "@emdash-cms/admin";
 import * as React from "react";
 
-const thumb = (item: ContentItem) => {
-	const image = item.data.image as { id?: string; meta?: { storageKey?: string; variants?: { thumb?: { storageKey?: string } } } } | null;
-	const key = image?.meta?.variants?.thumb?.storageKey ?? image?.meta?.storageKey ?? image?.id;
-	return key ? `/_emdash/api/media/file/${encodeURIComponent(key)}` : undefined;
-};
+import { thumbOf as thumb } from "./media.js";
+import { loadSeries, seriesByPhoto, type SeriesRow } from "./membership.js";
 
 export function LatestUploadsWidget() {
 	const [items, setItems] = React.useState<ContentItem[]>();
+	const [series, setSeries] = React.useState<SeriesRow[]>([]);
 	React.useEffect(() => {
 		void fetchContentList("photos", { limit: 8 })
 			.then((r) => setItems(r.items))
 			.catch(() => setItems([]));
+		void loadSeries().then(setSeries).catch(() => {});
 	}, []);
+	const membership = React.useMemo(() => seriesByPhoto(series), [series]);
 
 	return (
 		<div className="grid gap-3 p-4 text-sm">
 			<div className="flex items-center justify-between">
 				<h2 className="font-medium">Latest uploads</h2>
-				<a className="underline" href="/_emdash/admin/plugins/memories/upload">
-					Upload photos
-				</a>
+				<span>
+					<a className="underline" href="/_emdash/admin/plugins/memories/photos">
+						All photos
+					</a>
+					{" · "}
+					<a className="underline" href="/_emdash/admin/plugins/memories/upload">
+						Upload photos
+					</a>
+				</span>
 			</div>
 			{items === undefined ? (
 				<p className="text-kumo-subtle">Loading…</p>
@@ -42,6 +48,7 @@ export function LatestUploadsWidget() {
 									{String(p.data.title || p.slug || "Untitled")}
 									{p.status !== "published" ? " · draft" : ""}
 								</span>
+								<span className="truncate text-xs text-kumo-subtle">{(membership.get(p.id) ?? []).map((s) => s.title).join(", ")}</span>
 							</a>
 						</li>
 					))}

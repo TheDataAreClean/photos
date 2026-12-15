@@ -401,4 +401,4 @@ async function generateOgImage(photos, distDir, seed) {
   console.log(`  OG image: template ${tIdx + 1}/${TEMPLATES.length}, ${pool.length} photos → og-image.jpg (${month})`);
 }
 
-module.exports = { generateOgImage };
+module.exports = { generateOgImage, ensureFonts };
