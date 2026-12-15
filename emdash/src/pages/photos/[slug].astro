@@ -4,7 +4,7 @@ import { PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 import { cardFor, photoCardSignature } from "../../lib/card-layout";
 import cards from "../../lib/og-cards.json";
-import { loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
+import { IMAGE_RESIZING, loadGallery, longDate, MEDIA_BASE, photoPageMeta, toGalleryPhoto, type PhotoData } from "../../lib/gallery";
 
 // The previous (Eleventy) site served images at /photos/<id>@800.webp etc. Feed readers and
 // shared previews still hold those URLs, so send them to the matching media file.
@@ -21,7 +21,7 @@ if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 const { photos, series } = await loadGallery({ fresh: !!Astro.locals.user });
 // The entry itself, so an editor sees their draft; series membership from the gallery.
 const listed = photos.find((p) => p.id === entry.id);
-const photo = { ...toGalleryPhoto(entry.id, entry.data, MEDIA_BASE), tags: listed?.tags ?? [], series: listed?.series ?? null };
+const photo = { ...toGalleryPhoto(entry.id, entry.data, MEDIA_BASE, IMAGE_RESIZING), tags: listed?.tags ?? [], series: listed?.series ?? null };
 const seriesMeta = photo.series ? series[photo.series] : undefined;
 
 // Edit annotations only exist for a signed-in editor in edit mode.
@@ -53,6 +53,8 @@ else if (!focal) focal = exif.focalLength || "—";
     <div class="lightbox__print">
       <img
         src={photo.url.display}
+        srcset={photo.url.displaySet}
+        sizes={photo.url.displaySet && photo.aspectRatio ? `min(100vw, calc((100vh - 128px) * ${photo.aspectRatio}))` : undefined}
         alt={photo.altText || photo.title || ""}
         draggable="false"
         decoding="async"

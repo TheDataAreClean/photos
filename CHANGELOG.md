@@ -8,7 +8,8 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
-Nothing yet.
+**Added**
+- Smaller copies of photos for smaller screens and slower connections: the grid, lightbox, series viewer and photo pages offer Cloudflare-resized copies (AVIF or WebP) through `srcset`, and each browser picks the smallest one that stays sharp. Large and retina screens still get the full files, and the download button always gives the full file. Off until the `IMAGE_RESIZING` repository variable is set to `on`
 
 ---
 

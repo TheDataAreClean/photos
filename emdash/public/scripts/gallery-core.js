@@ -1,5 +1,5 @@
 // gallery-core.js — shared card factory and utilities
-// Exposes window.GalleryCore: { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad }
+// Exposes window.GalleryCore: { setImage, viewerSizes, makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad }
 // Consumed by gallery.js (grid), stack.js (stack view), and lightbox.js (action buttons).
 (function () {
   'use strict';
@@ -91,6 +91,33 @@
 
   // ── Build one card element ─────────────────────────────
   // Pure factory — no masonry, no DOM side effects outside the card.
+  // ── Responsive image source ───────────────────────────
+  // kind 'thumb' or 'display'. With Cloudflare resizing on, the photo carries a
+  // srcset of smaller copies (url.thumbSet / url.displaySet) and the browser picks
+  // the smallest one that is still sharp for `sizes` at its pixel density; large
+  // screens still get the stored file. srcset and sizes go on before src so the
+  // browser never starts the full-size download first.
+  const GRID_SIZES = '(max-width: 560px) calc(100vw - 28px), (max-width: 988px) calc(50vw - 58px), calc((min(100vw, 1640px) - 144px) / 3)';
+
+  function setImage(img, photo, kind, sizes) {
+    const set = photo.url && photo.url[kind + 'Set'];
+    if (set) {
+      img.sizes  = sizes || (kind === 'thumb' ? GRID_SIZES : viewerSizes(photo));
+      img.srcset = set;
+    } else {
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+    }
+    img.src = (photo.url && photo.url[kind]) || '';
+  }
+
+  // Width a photo is shown at in the lightbox and series viewer: the image is
+  // capped at the viewport width and at 100vh - 128px tall.
+  function viewerSizes(photo) {
+    const ar = photo.aspectRatio || 1;
+    return Math.ceil(Math.min(window.innerWidth, Math.max(window.innerHeight - 128, 200) * ar)) + 'px';
+  }
+
   function makeCard(photo, index, eager) {
     const rotation = (Math.random() * 6.4 - 3.2).toFixed(2);
 
@@ -125,7 +152,7 @@
     img.addEventListener('load',  () => img.classList.remove('is-loading'), { once: true });
     img.addEventListener('error', () => img.classList.remove('is-loading'), { once: true });
     img.draggable = false;
-    img.src = photo.url.thumb;
+    setImage(img, photo, 'thumb');
     img.addEventListener('contextmenu', e => e.preventDefault());
 
     const protect = document.createElement('div');
@@ -280,7 +307,7 @@
       printEl.className = 'series-card__print';
       if (photo.url?.thumb) {
         const img = document.createElement('img');
-        img.src = photo.url.thumb;
+        setImage(img, photo, 'thumb', '200px');
         img.alt = '';
         img.loading = eager ? 'eager' : 'lazy';
         if (eager) img.fetchPriority = 'high';
@@ -363,5 +390,5 @@
     if (sentinel) sentinel.scrollIntoView({ block: 'end', behavior: 'instant' });
   }
 
-  window.GalleryCore = { makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad };
+  window.GalleryCore = { setImage, viewerSizes, makeCard, makeSeriesCard, formatDateStamp, buildExifDl, copyLink, wireSeriesCard, triggerChunkLoad };
 })();

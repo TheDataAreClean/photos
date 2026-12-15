@@ -66,7 +66,7 @@
 
       if (photo.url?.thumb) {
         const img = document.createElement('img');
-        img.src       = photo.url.thumb;
+        window.GalleryCore.setImage(img, photo, 'thumb', '52px');
         img.alt       = '';
         img.loading   = 'lazy';
         img.draggable = false;
@@ -98,12 +98,13 @@
     // Fade out → swap src → fade in
     imgEl.style.opacity = '0';
 
-    const src = photo.url?.display || photo.url?.thumb || '';
-    if (src) {
+    const kind = photo.url?.display ? 'display' : 'thumb';
+    if (photo.url?.[kind]) {
       imgEl.classList.add('is-loading');
       const loader = new Image();
+      const sizes = window.GalleryCore.viewerSizes(photo);
       loader.onload = () => {
-        imgEl.src     = src;
+        window.GalleryCore.setImage(imgEl, photo, kind, sizes);
         imgEl.alt     = photo.altText || photo.title || '';
         imgEl.style.opacity = '1';
         imgEl.classList.remove('is-loading');
@@ -112,7 +113,7 @@
         imgEl.style.opacity = '1';
         imgEl.classList.remove('is-loading');
       };
-      loader.src = src;
+      window.GalleryCore.setImage(loader, photo, kind, sizes);
     }
 
     // Caption

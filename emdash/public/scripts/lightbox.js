@@ -113,7 +113,7 @@
     if (hasOldSrc && printEl && !targetCard) {
       // Outgoing overlay — used for cross-fade and directional slide (not zoom)
       const outgoing = document.createElement('img');
-      outgoing.src = imgEl.src;
+      outgoing.src = imgEl.currentSrc || imgEl.src;  // the copy already loaded, not the full file
       outgoing.className = 'lb-outgoing';
       outgoing.setAttribute('aria-hidden', 'true');
       outgoing.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;';
@@ -168,7 +168,7 @@
         }
       }
     };
-    imgEl.src = photo.url.display;
+    window.GalleryCore.setImage(imgEl, photo, 'display');
 
     // Title
     titleEl.textContent = photo.title || '';
@@ -223,7 +223,7 @@
     // Preload adjacent photos so next/prev feel instant
     [index - 1, index + 1].forEach(i => {
       const p = photos[i];
-      if (p && p.url && p.url.display) new Image().src = p.url.display;
+      if (p && p.url && p.url.display) window.GalleryCore.setImage(new Image(), p, 'display');
     });
   }
 

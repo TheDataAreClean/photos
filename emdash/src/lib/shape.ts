@@ -48,7 +48,15 @@ export interface GalleryPhoto {
 	title: string | null;
 	description: string | null;
 	altText: string;
-	url: { full: string; display: string; download: string; thumb: string };
+	url: {
+		full: string;
+		display: string;
+		download: string;
+		thumb: string;
+		/** `srcset` of smaller copies made by Cloudflare image transformations; absent when they are off. */
+		thumbSet?: string;
+		displaySet?: string;
+	};
 	width: number | null;
 	height: number | null;
 	aspectRatio: number | null;
@@ -92,6 +100,34 @@ export function mediaUrl(ref: MediaRef | undefined | null, base = "/_emdash/api/
 	return `${base.replace(/\/$/, "")}/${ref.storageKey ?? ref.id}`;
 }
 
+/** Widths Cloudflare resizes to; the stored file is always the largest entry in a srcset. */
+export const THUMB_WIDTHS = [400, 600];
+export const DISPLAY_WIDTHS = [800, 1200, 1600];
+/** The upload widget's grid thumbnail is 800px wide ("@800"). */
+const THUMB_WIDTH = 800;
+
+/**
+ * A smaller copy of a media file through Cloudflare image transformations
+ * (dashboard: Images → Transformations, enabled on the zone). `format=auto`
+ * picks AVIF or WebP per browser; `onerror=redirect` falls back to the stored
+ * file if a transformation fails or the monthly quota runs out.
+ */
+export function resizedUrl(src: string, width: number): string {
+	return `/cdn-cgi/image/width=${width},fit=scale-down,format=auto,quality=85,onerror=redirect/${src.replace(/^\//, "")}`;
+}
+
+/**
+ * `srcset` for a media file `own` pixels wide: the resized widths below it,
+ * then the file itself. Only for root-relative files, since transformations
+ * (and their redirect fallback) work on this zone only.
+ */
+export function resizedSrcset(src: string, own: number | null, widths: number[]): string | undefined {
+	if (!src.startsWith("/") || !own) return undefined;
+	const smaller = widths.filter((w) => w < own);
+	if (!smaller.length) return undefined;
+	return [...smaller.map((w) => `${resizedUrl(src, w)} ${w}w`), `${src} ${own}w`].join(", ");
+}
+
 /** Portable Text (or a legacy plain string) → plain text, paragraphs split by a blank line. */
 export function plainText(value: unknown): string | null {
 	if (typeof value === "string") return value.trim() || null;
@@ -115,7 +151,7 @@ const iso = (d: Date | string | null | undefined) => {
 
 export const str = (v: string | null | undefined) => (v === undefined || v === null || v === "" ? null : v);
 
-export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string): GalleryPhoto {
+export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string, resize = false): GalleryPhoto {
 	const image = data.image ?? undefined;
 	const at = (ref: MediaRef | undefined | null) => mediaUrl(ref, mediaBase);
 	const display = at(image?.meta?.storageKey ? { id: image.id, storageKey: image.meta.storageKey } : image);
@@ -124,6 +160,10 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 	const height = image?.height ?? null;
 	const title = str(data.title);
 	const dateTaken = iso(data.date_taken);
+	const thumb = at(variants?.thumb) || display;
+	const thumbWidth = thumb === display ? width : width && Math.min(width, THUMB_WIDTH);
+	const thumbSet = resize ? resizedSrcset(thumb, thumbWidth, THUMB_WIDTHS) : undefined;
+	const displaySet = resize ? resizedSrcset(display, width, DISPLAY_WIDTHS) : undefined;
 	return {
 		id: slug,
 		source: "emdash",
@@ -134,7 +174,9 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 			full: display,
 			display,
 			download: at(variants?.download) || display,
-			thumb: at(variants?.thumb) || display,
+			thumb,
+			...(thumbSet && { thumbSet }),
+			...(displaySet && { displaySet }),
 		},
 		width,
 		height,

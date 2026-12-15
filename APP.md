@@ -206,6 +206,8 @@ The script also rewrites `src/lib/og-cards.json` (committed empty): a signature 
 
 Optional `PUBLIC_MEDIA_BASE` (a build-time env var) serves media from a public R2 domain instead of the Worker, which takes images off the Worker's request quota.
 
+**Resized copies.** With `PUBLIC_IMAGE_RESIZING=on` (the deploy workflow sets it from the `IMAGE_RESIZING` repository variable), each photo carries `url.thumbSet` (400 and 600px, then the 800px thumbnail) and `url.displaySet` (800, 1200 and 1600px, then the stored file) as `srcset`s of `/cdn-cgi/image/width=…,format=auto,quality=85,onerror=redirect/<file>` URLs (`resizedUrl` in `src/lib/shape.ts`). The browser picks the smallest copy that is sharp at its screen size and pixel density, so large and retina screens still get the stored files. Front-end scripts set them through `GalleryCore.setImage`. It needs Images → Transformations enabled on the zone (otherwise every resized URL 404s). The Free plan includes 5,000 unique transformations a month (format and quality don't count), about 650 for the current library; past the quota, or on any failure, `onerror=redirect` serves the stored file. Media from another host (`PUBLIC_MEDIA_BASE`) is never resized.
+
 ---
 
 ## Runtime and deploy

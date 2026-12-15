@@ -29,6 +29,13 @@ export interface Gallery {
 }
 
 export const MEDIA_BASE: string | undefined = import.meta.env.PUBLIC_MEDIA_BASE || undefined;
+/**
+ * Serve smaller copies through Cloudflare image transformations. Set by the
+ * deploy workflow from the `IMAGE_RESIZING` repository variable ("on"); turn
+ * transformations on for the zone in the dashboard first, or every resized
+ * URL 404s.
+ */
+export const IMAGE_RESIZING: boolean = import.meta.env.PUBLIC_IMAGE_RESIZING === "on";
 
 // A Worker isolate keeps this between requests, so a page view, its
 // infinite-scroll chunks and the feed share one load instead of each
@@ -62,7 +69,7 @@ async function readGallery(): Promise<Gallery> {
 		});
 		if (page.error) throw page.error;
 		cacheHints.push(page.cacheHint);
-		for (const entry of page.entries) photos.push(toGalleryPhoto(entry.id, entry.data, MEDIA_BASE));
+		for (const entry of page.entries) photos.push(toGalleryPhoto(entry.id, entry.data, MEDIA_BASE, IMAGE_RESIZING));
 		cursor = page.nextCursor;
 	} while (cursor);
 
