@@ -8,6 +8,14 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+Nothing yet.
+
+---
+
+## 2026-12-15 (v5.7.0)
+
+The gallery loads faster from far away: smaller photo copies, cached pages and cached fonts and scripts.
+
 **Added**
 - Smaller copies of photos for smaller screens and slower connections: the grid, lightbox, series viewer and photo pages offer Cloudflare-resized copies (AVIF or WebP) through `srcset`, and each browser picks the smallest one that stays sharp. Large and retina screens still get the full files, and the download button always gives the full file. Off until the `IMAGE_RESIZING` repository variable is set to `on`
 - Public pages, scroll data and the feed are kept at Cloudflare for visitors (an hour, then refreshed in the background; changes in the admin purge them), so the home page no longer rebuilds from the database for every visitor (0.8 to 2.9 s before the first byte from India, down to about 0.3 s once cached). Signed-in editors always get fresh pages
