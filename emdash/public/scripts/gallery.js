@@ -125,8 +125,7 @@
   function attachEvents(card, photo, index) {
     // Preload display-size image on first hover so lightbox opens instantly
     card.addEventListener('pointerenter', () => {
-      const url = photo.url.display;
-      if (url) { const img = new Image(); img.src = url; }
+      if (photo.url.display) window.GalleryCore.setImage(new Image(), photo, 'display');
     }, { once: true });
     // Promote card to its own GPU layer just before the hover transform starts.
     // Skipped on touch devices — pointerenter fires during scroll there, which would

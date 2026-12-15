@@ -9,6 +9,8 @@ import {
 	mediaUrl,
 	photoPageMeta,
 	plainText,
+	resizedSrcset,
+	resizedUrl,
 	scriptJson,
 	seriesPageMeta,
 	seriesPhotos,
@@ -182,4 +184,25 @@ test("a matching link card replaces the photo as the shared image", () => {
 	assert.equal(photoPageMeta(p).image.width, 2400);
 	const sp = { slug: "s", title: "Wires", description: null, coverPhoto: null, photos: [], entryId: "e" };
 	assert.deepEqual(seriesPageMeta(sp, [p], card).image, card);
+});
+
+test("resizing adds srcsets of smaller copies, ending with the stored file", () => {
+	const p = toGalleryPhoto("a", photo(), undefined, true);
+	const opts = "fit=scale-down,format=auto,quality=85,onerror=redirect";
+	assert.equal(
+		p.url.thumbSet,
+		`/cdn-cgi/image/width=400,${opts}/_emdash/api/media/file/th.webp 400w, ` +
+			`/cdn-cgi/image/width=600,${opts}/_emdash/api/media/file/th.webp 600w, ` +
+			"/_emdash/api/media/file/th.webp 800w",
+	);
+	assert.match(p.url.displaySet, /width=800,.*width=1200,.*width=1600,.*\/_emdash\/api\/media\/file\/main\.jpg 2400w$/);
+	assert.equal(p.url.display, "/_emdash/api/media/file/main.jpg");
+});
+
+test("no srcset when resizing is off, for media on another host, or when nothing is smaller", () => {
+	assert.equal(toGalleryPhoto("a", photo()).url.displaySet, undefined);
+	assert.equal(toGalleryPhoto("a", photo(), "https://media.example.com/", true).url.displaySet, undefined);
+	assert.equal(resizedSrcset("/x.jpg", 700, [800, 1200]), undefined);
+	assert.equal(resizedSrcset("/x.jpg", null, [800]), undefined);
+	assert.equal(resizedUrl("/x.jpg", 800), "/cdn-cgi/image/width=800,fit=scale-down,format=auto,quality=85,onerror=redirect/x.jpg");
 });

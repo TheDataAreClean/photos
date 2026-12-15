@@ -1,4 +1,5 @@
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import { defineConfig } from "astro/config";
@@ -10,6 +11,9 @@ import { memoriesPlugin } from "memories-plugin";
 export default defineConfig({
 	output: "server",
 	adapter: cloudflare(),
+	// Route caching through the Workers cache (wrangler.jsonc "cache"). EmDash
+	// purges the affected tags when content is published or edited.
+	cache: { provider: cacheCloudflare() },
 	server: { port: 4321 },
 	// The admin lives under /_emdash; /admin is the address people try first.
 	redirects: { "/admin": "/_emdash/admin" },

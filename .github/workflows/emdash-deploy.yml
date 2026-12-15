@@ -56,6 +56,10 @@ jobs:
 
       - name: Build and check Worker size
         run: npm run build && npm run check:size
+        env:
+          # "on" serves smaller copies through Cloudflare image transformations.
+          # Enable Images → Transformations for the zone before setting it.
+          PUBLIC_IMAGE_RESIZING: ${{ vars.IMAGE_RESIZING }}
 
       - name: Deploy
         run: npx wrangler deploy

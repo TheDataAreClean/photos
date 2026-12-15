@@ -8,6 +8,13 @@ Reverse chronological. Append-only — no roadmap or ideas here (those live in [
 
 ## UNRELEASED
 
+**Added**
+- Smaller copies of photos for smaller screens and slower connections: the grid, lightbox, series viewer and photo pages offer Cloudflare-resized copies (AVIF or WebP) through `srcset`, and each browser picks the smallest one that stays sharp. Large and retina screens still get the full files, and the download button always gives the full file. Off until the `IMAGE_RESIZING` repository variable is set to `on`
+- Public pages, scroll data and the feed are kept at Cloudflare for visitors (an hour, then refreshed in the background; changes in the admin purge them), so the home page no longer rebuilds from the database for every visitor (0.8 to 2.9 s before the first byte from India, down to about 0.3 s once cached). Signed-in editors always get fresh pages
+
+**Fixed**
+- Icons, fonts, stylesheets and scripts were re-checked with the server on every page view (`max-age=0`), about 20 round trips that are slow from India. `public/_headers` now caches fonts for a week and stylesheets and scripts for 10 minutes (then refreshed in the background). The icon font and VT323 are preloaded with the page, so icons no longer wait for the stylesheet before they appear
+
 **Changed**
 - Release policy: only major versions (`vX.0.0`) get a GitHub release; minor and patch versions are tags only. AGENTS.md, CLAUDE.md and the release skill say so
 

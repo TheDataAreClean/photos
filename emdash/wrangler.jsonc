@@ -27,6 +27,10 @@
 	// database calls per request. Smart Placement runs the Worker near the
 	// database instead of near the editor, so those calls stop crossing an ocean.
 	"placement": { "mode": "smart" },
+	// The Workers cache in front of the Worker: public pages for signed-out
+	// visitors (an hour, purged by tag when content changes) and media files.
+	// Every other response is marked no-store by the Astro adapter.
+	"cache": { "enabled": true },
 	"triggers": {
 		"crons": ["0 * * * *"],
 	},

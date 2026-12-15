@@ -93,6 +93,9 @@ const pageCtx = createPublicPageContext({
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 
   <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- The icon font uses font-display: block, so icons stay blank until it arrives: fetch it with the HTML, not after the CSS. -->
+  <link rel="preload" href="/fonts/material-symbols-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="/styles/base.css">
   <link rel="stylesheet" href="/styles/desk.css">

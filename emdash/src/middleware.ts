@@ -33,6 +33,10 @@ const handle: Parameters<typeof defineMiddleware>[0] = async (context, next) => 
 		if (res.status !== 200 || ranged) return res;
 		const out = new Response(res.body, res);
 		out.headers.set("Cache-Control", `public, max-age=${YEAR}, immutable`);
+		// Also let the Workers cache in front of the Worker keep it, so a repeat
+		// request never starts the Worker (the adapter marks anything without
+		// this header no-store).
+		out.headers.set("Cloudflare-CDN-Cache-Control", `public, max-age=${YEAR}, immutable`);
 		if (edge) await edge.put(key, out.clone()).catch(() => undefined);
 		return out;
 	}
@@ -51,6 +55,10 @@ const handle: Parameters<typeof defineMiddleware>[0] = async (context, next) => 
 	) {
 		const out = new Response(res.body, res);
 		out.headers.set("Cache-Control", "public, max-age=60");
+		// Cloudflare caches these pages for visitors (cacheForVisitors in
+		// lib/gallery.ts). A signed-in editor sends a session cookie, so Vary
+		// keeps them off the visitors' copy and their request reaches the Worker.
+		out.headers.append("Vary", "Cookie");
 		return out;
 	}
 	return res;
