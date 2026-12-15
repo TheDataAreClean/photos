@@ -9,32 +9,15 @@
  * in `meta.variants`, and the safe EXIF subset in `meta.exif`, which the
  * plugin's save hook copies into blank fields.
  */
-import { deleteMedia, uploadMedia } from "@emdash-cms/admin";
-import exifr from "exifr";
 import * as React from "react";
 
-import { formatExif, type PhotoExif } from "./exif.js";
-import watermarkUrl from "./watermark.png?url";
-
-const MAX_WIDTH = 2400;
-const QUALITY = 0.85;
-const THUMB_WIDTH = 800;
-
-interface ImageValue {
-	id: string;
-	provider?: string;
-	alt?: string;
-	width?: number;
-	height?: number;
-	filename?: string;
-	mimeType?: string;
-	meta?: Record<string, unknown> & {
-		storageKey?: string;
-		exif?: PhotoExif;
-		variants?: Record<string, { id: string; storageKey: string }>;
-		original?: string;
-	};
-}
+import { BulkUploadPage } from "./bulk.js";
+import { LatestUploadsWidget } from "./latest-widget.js";
+import { SeriesOrderPanel } from "./series-order-panel.js";
+import { SeriesPanel } from "./series-panel.js";
+import { EXIF_KEYS, type PhotoExif } from "./exif.js";
+import { slugify, titleFrom } from "./text.js";
+import { type ImageValue, explain, uploadPhoto } from "./upload.js";
 
 interface FieldWidgetProps {
 	value: unknown;
@@ -44,101 +27,9 @@ interface FieldWidgetProps {
 	required?: boolean;
 }
 
-let watermark: Promise<ImageBitmap> | undefined;
-function loadWatermark() {
-	watermark ??= fetch(watermarkUrl)
-		.then((r) => r.blob())
-		.then((b) => createImageBitmap(b));
-	return watermark;
-}
-
-export interface Variant {
-	blob: Blob;
-	width: number;
-	height: number;
-	type: string;
-}
-
-function encode(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
-	return new Promise((resolve, reject) =>
-		canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Encode failed"))), type, quality),
-	);
-}
-
-function draw(src: ImageBitmap, width: number) {
-	const scale = Math.min(1, width / src.width);
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.round(src.width * scale);
-	canvas.height = Math.round(src.height * scale);
-	const ctx = canvas.getContext("2d");
-	if (!ctx) throw new Error("Canvas unavailable");
-	ctx.imageSmoothingQuality = "high";
-	ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-	return { canvas, ctx };
-}
-
-/**
- * The three files the gallery serves:
- * display (2400px, clean), download (display + watermark), thumb (800px WebP).
- * Every one is a fresh canvas encode, so none carries EXIF or GPS.
- */
-export async function processPhoto(
-	file: File,
-): Promise<{ display: Variant; download: Variant; thumb: Variant }> {
-	const src = await createImageBitmap(file, { imageOrientation: "from-image" });
-	try {
-		const { canvas, ctx } = draw(src, MAX_WIDTH);
-		const { width, height } = canvas;
-		const display = { blob: await encode(canvas, "image/jpeg", QUALITY), width, height, type: "image/jpeg" };
-
-		const wm = await loadWatermark();
-		const wmW = Math.round(width * 0.18);
-		const wmH = Math.round((wm.height / wm.width) * wmW);
-		const margin = Math.round(width * 0.018);
-		ctx.drawImage(wm, width - wmW - margin, height - wmH - margin, wmW, wmH);
-		const download = { blob: await encode(canvas, "image/jpeg", QUALITY), width, height, type: "image/jpeg" };
-
-		const small = draw(src, THUMB_WIDTH).canvas;
-		const thumbBlob = await encode(small, "image/webp", 0.82);
-		// Browsers that can't encode WebP hand back PNG; JPEG is smaller then.
-		const thumb =
-			thumbBlob.type === "image/webp"
-				? { blob: thumbBlob, width: small.width, height: small.height, type: "image/webp" }
-				: { blob: await encode(small, "image/jpeg", QUALITY), width: small.width, height: small.height, type: "image/jpeg" };
-		return { display, download, thumb };
-	} finally {
-		src.close();
-	}
-}
-
-const safeName = (name: string) => name.replace(/[^\w.@-]+/g, "_").slice(-120) || "original";
-
-/** POST the original file to the site's private-bucket route (/api/originals). */
-export async function saveOriginal(mediaId: string, file: File): Promise<void> {
-	const res = await fetch(
-		`/api/originals?id=${encodeURIComponent(mediaId)}&name=${encodeURIComponent(safeName(file.name))}`,
-		{
-			method: "POST",
-			credentials: "same-origin",
-			headers: { "X-EmDash-Request": "1", "Content-Type": file.type || "application/octet-stream" },
-			body: file,
-		},
-	);
-	if (!res.ok) throw new Error(`Couldn't save the original (${res.status}). Nothing was uploaded.`);
-}
-
 function previewUrl(v: ImageValue) {
 	const key = typeof v.meta?.storageKey === "string" ? v.meta.storageKey : v.id;
 	return `/_emdash/api/media/file/${encodeURIComponent(key)}`;
-}
-
-function slugify(s: string) {
-	return s
-		.toLowerCase()
-		.normalize("NFKD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
 }
 
 /** The slug box in the settings sidebar, found by its "Slug" label. */
@@ -184,6 +75,30 @@ function useDateSlug(dateTaken: string | undefined) {
 	}, [dateTaken]);
 }
 
+/**
+ * Fill the form's still-blank fields from the new photo right away, so the
+ * editor sees the title and camera details before pressing Save (the save hook
+ * fills the same blanks again as a safety net). Never overwrites typed text.
+ */
+function prefillForm(file: File, exif: PhotoExif) {
+	const set = (field: string, value: string | number | undefined) => {
+		if (value === undefined || value === "") return;
+		const el = document.querySelector<HTMLInputElement>(`#field-${field}`);
+		if (!el || el.value) return;
+		const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+		setter?.call(el, String(value));
+		el.dispatchEvent(new Event("input", { bubbles: true }));
+		el.dispatchEvent(new Event("change", { bubbles: true }));
+	};
+	set("title", titleFrom(file.name));
+	for (const key of EXIF_KEYS) {
+		if (key === "date_taken") {
+			const el = document.querySelector<HTMLInputElement>("#field-date_taken");
+			if (el?.type === "datetime-local" && exif.date_taken) set(key, exif.date_taken.slice(0, 16));
+		} else set(key, exif[key]);
+	}
+}
+
 function PhotoUpload({ value, onChange, label, id, required }: FieldWidgetProps) {
 	const current = value && typeof value === "object" ? (value as ImageValue) : undefined;
 	const [busy, setBusy] = React.useState<string>();
@@ -195,67 +110,20 @@ function PhotoUpload({ value, onChange, label, id, required }: FieldWidgetProps)
 	const pick = async (file: File | undefined) => {
 		if (!file) return;
 		setError(undefined);
+		const say: Record<string, string> = {
+			exif: "Reading EXIF…",
+			process: "Removing location, adding watermark…",
+			upload: "Uploading…",
+		};
 		try {
-			setBusy("Reading EXIF…");
-			const raw = await exifr.parse(file, { gps: false, iptc: false, xmp: true }).catch(() => null);
-			const exif = formatExif(raw);
-
-			setBusy("Removing location, adding watermark…");
-			const { display, download, thumb } = await processPhoto(file);
-			const stem = file.name.replace(/\.[^.]+$/, "");
-			const ext = (t: string) => (t === "image/webp" ? "webp" : "jpg");
-			const asFile = (v: Variant, suffix: string) =>
-				new File([v.blob], `${stem}${suffix}.${ext(v.type)}`, { type: v.type });
-
-			setBusy("Uploading…");
-			const uploads = await Promise.allSettled([
-				uploadMedia(asFile(display, "")),
-				uploadMedia(asFile(download, "-download")),
-				uploadMedia(asFile(thumb, "@800")),
-			]);
-			const done = uploads.flatMap((u) => (u.status === "fulfilled" ? [u.value] : []));
-			// All three or none: don't leave stray files in the media library.
-			const rollback = () => Promise.allSettled(done.map((m) => deleteMedia(m.id)));
-			const failed = uploads.find((u) => u.status === "rejected");
-			if (failed) {
-				await rollback();
-				throw (failed as PromiseRejectedResult).reason;
-			}
-			const [main, dl, th] = done;
-
-			// The untouched original goes to a private bucket (never the public media store).
-			setBusy("Saving the original…");
-			try {
-				await saveOriginal(main.id, file);
-			} catch (cause) {
-				await rollback();
-				throw cause;
-			}
-			const ref = (m: typeof main) => ({ id: m.id, storageKey: m.storageKey });
-			onChange({
-				id: main.id,
-				provider: "local",
-				alt: current?.alt ?? "",
-				width: main.width ?? display.width,
-				height: main.height ?? display.height,
-				filename: main.filename,
-				mimeType: main.mimeType,
-				meta: {
-					...main.meta,
-					storageKey: main.storageKey,
-					exif,
-					variants: { download: ref(dl), thumb: ref(th) },
-					original: `originals/${main.id}/${safeName(file.name)}`,
-				},
-			} satisfies ImageValue);
+			const { value, exif } = await uploadPhoto(file, {
+				alt: current?.alt,
+				onStep: (step) => setBusy(say[step]),
+			});
+			onChange(value);
+			prefillForm(file, exif);
 		} catch (cause) {
-			setError(
-				cause instanceof Error && /decode|source image/i.test(cause.message)
-					? "This browser can't read that file. Export it as JPEG first (HEIC works in Safari)."
-					: cause instanceof Error
-						? cause.message
-						: String(cause),
-			);
+			setError(explain(cause));
 		} finally {
 			setBusy(undefined);
 			if (input.current) input.current.value = "";
@@ -329,4 +197,17 @@ function PhotoUpload({ value, onChange, label, id, required }: FieldWidgetProps)
 
 export const fields = {
 	"photo-upload": PhotoUpload,
+};
+
+export const pages = {
+	"/upload": BulkUploadPage,
+};
+
+export const contentEditorPanels = [
+	{ id: "series", title: "Series", component: SeriesPanel, collections: ["photos"], order: 10 },
+	{ id: "photo-order", title: "Photo order", component: SeriesOrderPanel, collections: ["series"], order: 10 },
+];
+
+export const widgets = {
+	latest: LatestUploadsWidget,
 };

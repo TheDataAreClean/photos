@@ -419,13 +419,16 @@
   flex-direction: column;
   background: var(--overlay);
   opacity: 0;
+  visibility: hidden;  /* closed: out of the tab order and the accessibility tree once the fade ends */
   pointer-events: none;
-  transition: opacity var(--dur-med) var(--ease-out);
+  transition: opacity var(--dur-med) var(--ease-out), visibility 0s linear var(--dur-med);
 }
 
 .series-overlay.is-open {
   opacity: 1;
+  visibility: visible;
   pointer-events: all;
+  transition-delay: 0s;
 }
 
 /* ── Top bar ── */
@@ -639,7 +642,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   letter-spacing: 0.08em;
-  color: var(--accent-dim);
+  color: var(--accent);
   text-align: center;
 }
 

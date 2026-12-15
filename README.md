@@ -50,4 +50,6 @@ Sign in at `/_emdash/admin`, open Photos, add a new entry and choose the image. 
 | [COMMANDS.md](COMMANDS.md) | All commands, copy-paste ready |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [FUTURE.md](FUTURE.md) | Ideas backlog |
-| [CLAUDE.md](CLAUDE.md) | Operating instructions for Claude |
+| [AGENTS.md](AGENTS.md) | Rules, traps and checklists for AI agents and contributors |
+| [CLAUDE.md](CLAUDE.md) | Imports AGENTS.md; Claude-specific notes |
+| [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md) | Pre-push checklist and release steps |

@@ -1,15 +1,16 @@
 import type { APIRoute } from "astro";
 import { getSiteSettings } from "emdash";
 
-import { loadGallery, site, type GalleryPhoto } from "../lib/gallery";
+import { feedEntries, loadGallery, site, type GalleryPhoto } from "../lib/gallery";
 
-// Atom feed: latest 15, each series collapsed to its opening photo.
+// Atom feed: the 50 most recently published, each series collapsed to its
+// opening photo. <published> is when it went up on the site, not when it was taken.
 export const GET: APIRoute = async ({ url, locals }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = (settings?.url || url.origin).replace(/\/$/, "");
 	const { photos } = await loadGallery({ fresh: !!locals.user });
 
-	const feedPhotos = photos.filter((p) => !p.series || p.seriesOrder === 1).slice(0, 15);
+	const feedPhotos = feedEntries([...photos], 50);
 
 	const abs = (u: string) => (/^https?:\/\//.test(u) ? u : siteUrl + u);
 	const entries = feedPhotos.map((p) => (p.series ? seriesEntry(p) : photoEntry(p))).join("");
@@ -79,14 +80,19 @@ export const GET: APIRoute = async ({ url, locals }) => {
   </entry>`;
 	}
 
+	// The feed's own timestamp sits first: the newest change among its entries,
+	// or now when the gallery is empty (an empty <updated> is invalid Atom).
+	const stamps = feedPhotos.map((p) => laterDate(p.dateAdded, p.sidecarUpdatedAt)).filter((d) => d > "1971");
+	const feedUpdated = stamps.reduce((a, b) => (a > b ? a : b), "") || new Date().toISOString();
+
 	const xml = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
+  <updated>${feedUpdated}</updated>
   <id>${siteUrl}/feed.xml</id>
   <title>${esc(site.title)}</title>
   <subtitle>${esc(site.description)}</subtitle>
   <link href="${siteUrl}/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="${siteUrl}/" rel="alternate" type="text/html"/>
-  <updated>${rfc3339(feedPhotos[0]?.dateAdded ?? null)}</updated>
   <author>
     <name>Arpit</name>
     <uri>${siteUrl}</uri>

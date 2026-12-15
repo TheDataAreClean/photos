@@ -65,7 +65,7 @@ body {
   padding: 32px 44px;
   text-align: center;
   font-size: var(--text-xl);
-  color: var(--accent-dim);
+  color: var(--accent-readable);
   font-family: var(--font-serif);
   letter-spacing: 0.04em;
 }
@@ -78,6 +78,6 @@ body {
 
 @media (hover: hover) {
   .site-footer a:hover {
-    color: var(--accent-readable);
+    color: var(--accent);
   }
 }

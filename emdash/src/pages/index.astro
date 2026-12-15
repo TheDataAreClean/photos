@@ -51,7 +51,7 @@ const totalChunks = Math.ceil(photos.length / CHUNK_SIZE);
 
 <footer class="site-footer"><a href="https://thedataareclean.com" target="_blank" rel="noopener noreferrer">@thedataareclean</a></footer>
 
-<div id="view-toggle" role="group" aria-label="Gallery view controls">
+<nav id="view-toggle" aria-label="Gallery view controls">
   <button id="toggle-grid"    class="view-toggle__btn is-active" aria-pressed="true"  aria-label="Grid view"    title="Grid view">
     <span class="material-symbols-outlined" aria-hidden="true">dashboard_2</span>
   </button>
@@ -61,7 +61,7 @@ const totalChunks = Math.ceil(photos.length / CHUNK_SIZE);
   <button id="toggle-shuffle" class="view-toggle__btn view-toggle__btn--shuffle" aria-pressed="false" aria-label="Shuffle order" title="Shuffle order">
     <span class="material-symbols-outlined" aria-hidden="true">casino</span>
   </button>
-</div>
+</nav>
 
 <Lightbox total={photos.length} />
 

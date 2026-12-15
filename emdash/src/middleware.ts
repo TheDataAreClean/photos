@@ -1,10 +1,13 @@
 import { defineMiddleware } from "astro:middleware";
+import { secure } from "./lib/headers.ts";
 
 const MEDIA = /^\/_emdash\/api\/media\/file\//;
 const PUBLIC_PAGE = /^\/($|photos\/|series\/|data\/|feed\.xml$)/;
 const YEAR = 60 * 60 * 24 * 365;
 
-export const onRequest = defineMiddleware(async (context, next) => {
+export const onRequest = defineMiddleware(async (context, next) => secure(await handle(context, next)));
+
+const handle: Parameters<typeof defineMiddleware>[0] = async (context, next) => {
 	const { pathname } = context.url;
 
 	// The site is deliberately unindexed (public/robots.txt, noindex meta in
@@ -51,4 +54,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		return out;
 	}
 	return res;
-});
+};

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { longDate, mediaUrl, plainText, scriptJson, seriesPhotos, toGalleryPhoto } from "../src/lib/shape.ts";
+import { feedEntries, longDate, mediaUrl, plainText, scriptJson, seriesPhotos, toGalleryPhoto } from "../src/lib/shape.ts";
 
 const photo = (extra = {}) => ({
 	id: "entry1",
@@ -70,4 +70,32 @@ test("dates and inline JSON are safe", () => {
 	assert.equal(longDate("2026-03-21T10:00:00Z"), "Saturday, March 21, 2026");
 	assert.equal(longDate(null), "");
 	assert.equal(scriptJson({ t: "</script>" }).includes("</script>"), false);
+});
+
+test("a photo's added date is when it was published, not when it was taken", () => {
+	const p = toGalleryPhoto("2026-12-12-cat", photo({
+		date_taken: "2026-12-12T17:05:59.000Z",
+		publishedAt: new Date("2026-12-14T16:32:47.224Z"),
+		updatedAt: new Date("2026-12-14T16:40:00.000Z"),
+	}));
+	assert.equal(p.dateTaken, "2026-12-12T17:05:59Z");
+	assert.equal(p.dateAdded, "2026-12-14T16:32:47.224Z");
+	// No publish date (a draft preview): fall back to the capture date.
+	assert.equal(toGalleryPhoto("x", photo()).dateAdded, "2026-03-21T10:00:00Z");
+});
+
+test("the feed lists series openers and loose photos, newest published first", () => {
+	const at = (id, taken, published, series = null, seriesOrder = null) => ({
+		...toGalleryPhoto(id, photo({ date_taken: taken, publishedAt: new Date(published) })),
+		series,
+		seriesOrder,
+	});
+	const photos = [
+		at("old-taken-new-post", "2020-01-01T00:00:00Z", "2026-12-14T10:00:00Z"),
+		at("recent", "2026-12-13T00:00:00Z", "2026-12-13T12:00:00Z"),
+		at("s1", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "trip", 1),
+		at("s2", "2026-11-01T00:00:00Z", "2026-12-14T12:00:00Z", "trip", 2),
+	];
+	assert.deepEqual(feedEntries(photos, 50).map((p) => p.id), ["old-taken-new-post", "recent", "s1"]);
+	assert.deepEqual(feedEntries(photos, 1).map((p) => p.id), ["old-taken-new-post"]);
 });

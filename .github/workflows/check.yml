@@ -1,0 +1,26 @@
+name: Check
+
+# Site standard Q1: every pull request runs the unit tests, builds the site
+# and checks the Worker size, without deploying.
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: emdash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: 'emdash/.nvmrc'
+          cache: npm
+          cache-dependency-path: emdash/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Worker size (Workers Free, 3 MiB)
+        run: npm run check:size
