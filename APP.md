@@ -34,7 +34,7 @@ Browser (admin)                      Cloudflare Worker "memories"               
 | `src/pages/photos/[slug].astro` | Per-photo page; also redirects the old `/photos/<id>@800.webp`, `@2400.avif`, `@2400-wm.avif` image URLs to the media files |
 | `src/pages/series/[slug].astro` | Per-series page |
 | `src/pages/data/[chunk].json.ts` | Paginated photo JSON for infinite scroll |
-| `src/pages/feed.xml.ts` | Atom feed (latest 50, each series collapsed to its first photo) |
+| `src/pages/feed.xml.ts` | Atom feed (latest 50, each series as one entry) |
 | `src/pages/api/originals.ts` | Signed-in-only upload of the raw original into the private bucket |
 | `src/lib/gallery.ts` | Loads photos, series and tags from EmDash into the shape the front-end scripts read; 30-second per-Worker cache |
 | `src/lib/shape.ts` | Pure shaping helpers (no EmDash imports), unit tested |
@@ -55,7 +55,7 @@ The slug of a photo is its URL: `/photos/<slug>/`, in the form `YYYY-MM-DD-title
 
 ### Photo object (what the scripts read)
 
-`gallery.ts` returns, per photo: `id` (the slug), `title`, `description` (plain text of the caption), `altText`, `dateTaken`, `dateAdded` (the publish date; the capture date only when there is none), `sidecarUpdatedAt` (the entry's last update, used for the feed), `url.display`, `url.download`, `url.thumb`, `exif` (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`), `tags`, and for series members `series`, `seriesOrder`, `seriesTitle`, `seriesCount`. The series map (`window.GallerySeriesMeta`) is `slug → { title, description, coverPhoto, photos: [{ id, order }] }`.
+`gallery.ts` returns, per photo: `id` (the slug), `title`, `description` (plain text of the caption), `altText`, `dateTaken`, `dateAdded` (the publish date; the capture date only when there is none), `sidecarUpdatedAt` (the entry's last update, used for the feed), `url.display`, `url.download`, `url.thumb`, `exif` (`camera`, `lens`, `focalLength`, `focalLength35`, `aperture`, `shutterSpeed`, `iso`), `tags`, and for series members `series`, `seriesOrder`, `seriesTitle`, `seriesCount` (published photos only). The series map (`window.GallerySeriesMeta`) is `slug → { title, description, coverPhoto, photos: [{ id, order }], updatedAt }`; `photos` lists every member, drafts and deleted ones included.
 
 ### The three files per photo
 
@@ -109,13 +109,14 @@ A series gathers photos in order. In the grid, a series collapses into one **fol
 
 ## Atom feed
 
-`/feed.xml` is generated on request and holds the 50 most recently published entries; a series appears once, as its first photo (its other photos are not listed separately).
+`/feed.xml` is generated on request and holds the 50 most recently published entries: loose photos, and each series as one entry (its other photos are not listed separately). Built by `feedEntries` in `src/lib/shape.ts`.
 
 - Entries are ordered by publish date, newest first, not by date taken: a photo taken last year and posted today leads the feed. The grid and stack still sort by date taken.
 - The feed's own `<updated>` is the first element: the newest entry change, or the time of the request when there are no photos.
-- `<published>` is when the photo was added to the site (`published_at`), not when it was taken. A series uses its first photo's. The capture date is shown in the entry as "Captured [date]". Imported photos have the two equal.
+- `<published>` is when the photo was added to the site (`published_at`), not when it was taken. The capture date is shown in the entry as "Captured [date]". Imported photos have the two equal.
 - `<updated>` is the later of that and the entry's last edit, so editing a caption resurfaces it in feed readers.
-- Content: the watermarked image, the caption, "Captured [date]", the EXIF line and tags.
+- Photo content: the watermarked image, the caption, "Captured [date]", the EXIF line and tags.
+- A series stays in the feed for as long as any of its photos is published; a draft or deleted photo, the first one included, doesn't take it out. Its entry shows the series title and description, the cover photo (else the first published one by series order) and "View all N photos in this series", counting published photos. Its `<published>` is the earliest publish date among its published photos, so adding photos later doesn't move it up the feed; its `<updated>` is the newest change to the series entry or any of its published photos.
 - Entry ids are the page URLs. Feed autodiscovery is in the `<head>` of every page.
 
 ---

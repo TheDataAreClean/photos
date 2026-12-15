@@ -89,6 +89,8 @@ export interface SeriesMeta {
 	coverPhoto: string | null;
 	photos: { id: string; order: number }[];
 	entryId: string;
+	/** The series entry's last edit, so a changed description resurfaces it in the feed. */
+	updatedAt?: string | null;
 }
 
 /**
@@ -143,7 +145,7 @@ export function plainText(value: unknown): string | null {
 	return paragraphs.length ? paragraphs.join("\n\n").trim() : null;
 }
 
-const iso = (d: Date | string | null | undefined) => {
+export const iso = (d: Date | string | null | undefined) => {
 	if (!d) return null;
 	const date = d instanceof Date ? d : new Date(d);
 	// Sidecars wrote whole seconds without milliseconds; keep that shape.
@@ -204,15 +206,60 @@ export function toGalleryPhoto(slug: string, data: PhotoData, mediaBase?: string
 }
 
 
+/** One feed entry: a photo on its own, or a whole series. */
+export type FeedEntry =
+	| { kind: "photo"; photo: GalleryPhoto; published: string; updated: string }
+	| {
+			kind: "series";
+			series: SeriesMeta;
+			/** The photo shown: the cover if it is published, else the first published photo. */
+			photo: GalleryPhoto;
+			/** Published photos in the series. */
+			count: number;
+			published: string;
+			updated: string;
+	  };
+
+const EPOCH = "1970-01-01T00:00:00.000Z";
+const isoOrEpoch = (d: string | null | undefined) => {
+	const t = d ? new Date(d) : null;
+	return t && !Number.isNaN(t.getTime()) ? t.toISOString() : EPOCH;
+};
+const latest = (dates: (string | null | undefined)[]) => dates.map(isoOrEpoch).reduce((a, b) => (a > b ? a : b), EPOCH);
+
 /**
- * The feed's entries: each series collapsed to its opening photo, newest
- * published first, so a photo taken long ago but posted today leads.
+ * The feed's entries, newest published first, so a photo taken long ago but
+ * posted today leads. Each series is one entry for as long as any of its
+ * photos is published, whichever ones are drafts or deleted: it is published
+ * when its earliest photo went up (so adding photos later doesn't move it) and
+ * updated by the newest change to the series or any of its published photos.
  */
-export function feedEntries(photos: GalleryPhoto[], limit: number): GalleryPhoto[] {
-	return photos
-		.filter((p) => !p.series || p.seriesOrder === 1)
-		.sort((a, b) => ((a.dateAdded ?? "") < (b.dateAdded ?? "") ? 1 : (a.dateAdded ?? "") > (b.dateAdded ?? "") ? -1 : 0))
-		.slice(0, limit);
+export function feedEntries(photos: GalleryPhoto[], series: Record<string, SeriesMeta>, limit: number): FeedEntry[] {
+	const entries: FeedEntry[] = [];
+	const members = new Map<string, GalleryPhoto[]>();
+	for (const p of photos) {
+		if (p.series && series[p.series]) {
+			const list = members.get(p.series) ?? [];
+			list.push(p);
+			members.set(p.series, list);
+		} else {
+			entries.push({ kind: "photo", photo: p, published: isoOrEpoch(p.dateAdded), updated: latest([p.dateAdded, p.sidecarUpdatedAt]) });
+		}
+	}
+	for (const [slug, list] of members) {
+		const meta = series[slug];
+		list.sort((a, b) => (a.seriesOrder ?? 9999) - (b.seriesOrder ?? 9999));
+		const published = list.map((p) => isoOrEpoch(p.dateAdded)).reduce((a, b) => (a < b ? a : b));
+		entries.push({
+			kind: "series",
+			series: meta,
+			photo: list.find((p) => p.id === meta.coverPhoto) ?? list[0],
+			count: list.length,
+			published,
+			updated: latest([published, meta.updatedAt, ...list.flatMap((p) => [p.dateAdded, p.sidecarUpdatedAt])]),
+		});
+	}
+	return entries.sort((a, b) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0)).slice(0, limit);
 }
 
 /** Series photos in their series order. */
