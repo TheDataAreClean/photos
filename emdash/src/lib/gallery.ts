@@ -6,6 +6,7 @@ import { getEmDashCollection, getEmDashEntry, getTermsForEntries } from "emdash"
 
 import {
 	CHUNK_SIZE,
+	iso,
 	plainText,
 	str,
 	toGalleryPhoto,
@@ -21,6 +22,7 @@ interface SeriesData {
 	id: string;
 	title?: string | null;
 	description?: unknown;
+	updatedAt?: Date | string | null;
 }
 
 export interface Gallery {
@@ -111,8 +113,12 @@ async function readGallery(): Promise<Gallery> {
 			coverPhoto: cover?.id ?? null,
 			photos: members.map((m, i) => ({ id: m.id, order: i + 1 })),
 			entryId: entry.data.id,
+			updatedAt: iso(entry.data.updatedAt),
 		};
 		series[meta.slug] = meta;
+		// Drafts and deleted photos stay in the series' list but aren't in
+		// `photos`, so the count is of the published ones.
+		const published = meta.photos.filter(({ id }) => byId.has(id)).length;
 		for (const { id, order } of meta.photos) {
 			const photo = byId.get(id);
 			if (!photo) continue;
@@ -120,7 +126,7 @@ async function readGallery(): Promise<Gallery> {
 			photo.seriesOrder = order;
 			photo.seriesTitle = meta.title;
 			photo.seriesDescription = meta.description;
-			photo.seriesCount = meta.photos.length;
+			photo.seriesCount = published;
 		}
 	}
 

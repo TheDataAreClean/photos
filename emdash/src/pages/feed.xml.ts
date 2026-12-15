@@ -1,40 +1,42 @@
 import type { APIRoute } from "astro";
 import { getSiteSettings } from "emdash";
 
-import { cacheForVisitors, feedEntries, freshGallery, loadGallery, site, type GalleryPhoto } from "../lib/gallery";
+import { cacheForVisitors, feedEntries, freshGallery, loadGallery, site, type FeedEntry, type GalleryPhoto } from "../lib/gallery";
 
-// Atom feed: the 50 most recently published, each series collapsed to its
-// opening photo. <published> is when it went up on the site, not when it was taken.
+// Atom feed: the 50 most recently published entries, each series as one entry
+// (its description and cover) for as long as any of its photos is published.
+// <published> is when it went up on the site, not when it was taken.
 export const GET: APIRoute = async ({ url, locals, cache }) => {
 	const settings = await getSiteSettings();
 	const siteUrl = (settings?.url || url.origin).replace(/\/$/, "");
-	const { photos, cacheHints } = await loadGallery({ fresh: freshGallery(cache, locals.user) });
+	const { photos, series, cacheHints } = await loadGallery({ fresh: freshGallery(cache, locals.user) });
 	cacheForVisitors(cache, locals.user, cacheHints);
 
-	const feedPhotos = feedEntries([...photos], 50);
+	const feed = feedEntries(photos, series, 50);
 
 	const abs = (u: string) => (/^https?:\/\//.test(u) ? u : siteUrl + u);
-	const entries = feedPhotos.map((p) => (p.series ? seriesEntry(p) : photoEntry(p))).join("");
+	const entries = feed.map((e) => (e.kind === "series" ? seriesEntry(e) : photoEntry(e.photo, e))).join("");
 
-	function seriesEntry(photo: GalleryPhoto) {
-		const seriesUrl = `${siteUrl}/series/${photo.series}/`;
+	function seriesEntry({ series, photo, count, published, updated }: Extract<FeedEntry, { kind: "series" }>) {
+		const seriesUrl = `${siteUrl}/series/${series.slug}/`;
 		const imageUrl = abs(photo.url.download);
+		const link = count === 1 ? "View this series" : `View all ${count} photos in this series`;
 		return `
   <entry>
     <id>${seriesUrl}</id>
-    <title>${esc(photo.seriesTitle ?? "")}</title>
+    <title>${esc(series.title)}</title>
     <link href="${seriesUrl}" rel="alternate" type="text/html"/>
-    <published>${rfc3339(photo.dateAdded)}</published>
-    <updated>${rfc3339(laterDate(photo.dateAdded, photo.sidecarUpdatedAt))}</updated>
-    <content type="html"><![CDATA[${imageUrl ? `<img src="${imageUrl}" alt="${esc(photo.seriesTitle ?? "")}">` : ""}
-      ${toParagraphs(photo.description)}
+    <published>${published}</published>
+    <updated>${updated}</updated>
+    <content type="html"><![CDATA[${imageUrl ? `<img src="${imageUrl}" alt="${esc(series.title)}">` : ""}
+      ${toParagraphs(series.description)}
       <hr>
-      <p>📁 <a href="${seriesUrl}">View all ${photo.seriesCount} photos in this series →</a></p>
+      <p>📁 <a href="${seriesUrl}">${link} →</a></p>
     ]]></content>
   </entry>`;
 	}
 
-	function photoEntry(photo: GalleryPhoto) {
+	function photoEntry(photo: GalleryPhoto, { published, updated }: { published: string; updated: string }) {
 		const permalink = `${siteUrl}/photos/${photo.id}/`;
 		const imageUrl = abs(photo.url.download);
 		const e = photo.exif;
@@ -71,8 +73,8 @@ export const GET: APIRoute = async ({ url, locals, cache }) => {
     <id>${permalink}</id>
     <title>${esc(photo.title ?? "")}</title>
     <link href="${permalink}" rel="alternate" type="text/html"/>
-    <published>${rfc3339(photo.dateAdded)}</published>
-    <updated>${rfc3339(laterDate(photo.dateAdded, photo.sidecarUpdatedAt))}</updated>${photo.tags
+    <published>${published}</published>
+    <updated>${updated}</updated>${photo.tags
 			.map((t) => `
     <category term="${esc(t)}"/>`)
 			.join("")}
@@ -83,7 +85,7 @@ export const GET: APIRoute = async ({ url, locals, cache }) => {
 
 	// The feed's own timestamp sits first: the newest change among its entries,
 	// or now when the gallery is empty (an empty <updated> is invalid Atom).
-	const stamps = feedPhotos.map((p) => laterDate(p.dateAdded, p.sidecarUpdatedAt)).filter((d) => d > "1971");
+	const stamps = feed.map((e) => e.updated).filter((d) => d > "1971");
 	const feedUpdated = stamps.reduce((a, b) => (a > b ? a : b), "") || new Date().toISOString();
 
 	const xml = `<?xml version="1.0" encoding="utf-8"?>
@@ -112,18 +114,6 @@ function esc(s: string): string {
 		.replace(/>/g, "&gt;")
 		.replace(/"/g, "&#34;")
 		.replace(/'/g, "&#39;");
-}
-
-function rfc3339(iso: string | null): string {
-	if (!iso) return "";
-	const d = new Date(iso);
-	return Number.isNaN(d.getTime()) ? "" : d.toISOString();
-}
-
-function laterDate(a: string | null, b: string | null): string {
-	const da = a ? new Date(a) : new Date(0);
-	const db = b ? new Date(b) : new Date(0);
-	return (da > db ? da : db).toISOString();
 }
 
 function toParagraphs(text: string | null): string {

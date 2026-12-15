@@ -100,20 +100,59 @@ test("a photo's added date is when it was published, not when it was taken", () 
 	assert.equal(toGalleryPhoto("x", photo()).dateAdded, "2026-03-21T10:00:00Z");
 });
 
-test("the feed lists series openers and loose photos, newest published first", () => {
-	const at = (id, taken, published, series = null, seriesOrder = null) => ({
-		...toGalleryPhoto(id, photo({ date_taken: taken, publishedAt: new Date(published) })),
-		series,
-		seriesOrder,
-	});
+const feedPhoto = (id, taken, published, series = null, seriesOrder = null, updated = null) => ({
+	...toGalleryPhoto(id, photo({ date_taken: taken, publishedAt: new Date(published), ...(updated ? { updatedAt: new Date(updated) } : {}) })),
+	series,
+	seriesOrder,
+});
+const trip = (extra = {}) => ({
+	trip: { slug: "trip", title: "Trip", description: "Three days by the sea.", coverPhoto: null, photos: [], entryId: "e", ...extra },
+});
+
+test("the feed lists each series once among loose photos, newest published first", () => {
 	const photos = [
-		at("old-taken-new-post", "2020-01-01T00:00:00Z", "2026-12-14T10:00:00Z"),
-		at("recent", "2026-12-13T00:00:00Z", "2026-12-13T12:00:00Z"),
-		at("s1", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "trip", 1),
-		at("s2", "2026-11-01T00:00:00Z", "2026-12-14T12:00:00Z", "trip", 2),
+		feedPhoto("old-taken-new-post", "2020-01-01T00:00:00Z", "2026-12-14T10:00:00Z"),
+		feedPhoto("recent", "2026-12-13T00:00:00Z", "2026-12-13T12:00:00Z"),
+		feedPhoto("s1", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "trip", 1),
+		feedPhoto("s2", "2026-11-01T00:00:00Z", "2026-12-14T12:00:00Z", "trip", 2),
 	];
-	assert.deepEqual(feedEntries(photos, 50).map((p) => p.id), ["old-taken-new-post", "recent", "s1"]);
-	assert.deepEqual(feedEntries(photos, 1).map((p) => p.id), ["old-taken-new-post"]);
+	const ids = (entries) => entries.map((e) => (e.kind === "series" ? `series:${e.series.slug}` : e.photo.id));
+	assert.deepEqual(ids(feedEntries(photos, trip(), 50)), ["old-taken-new-post", "recent", "series:trip"]);
+	assert.deepEqual(ids(feedEntries(photos, trip(), 1)), ["old-taken-new-post"]);
+	const [entry] = feedEntries(photos, trip(), 50).filter((e) => e.kind === "series");
+	assert.equal(entry.photo.id, "s1");
+	assert.equal(entry.count, 2);
+	assert.equal(entry.series.description, "Three days by the sea.");
+	// Published when its first photo went up; adding s2 later only updates it.
+	assert.equal(entry.published, "2026-11-02T00:00:00.000Z");
+	assert.equal(entry.updated, "2026-12-14T12:00:00.000Z");
+});
+
+test("a series stays in the feed when its first photo is a draft or deleted", () => {
+	// s1 is unpublished, so it isn't among the gallery's photos at all.
+	const photos = [
+		feedPhoto("s2", "2026-11-01T00:00:00Z", "2026-11-03T00:00:00Z", "trip", 2),
+		feedPhoto("s3", "2026-11-01T00:00:00Z", "2026-11-04T00:00:00Z", "trip", 3),
+	];
+	const [entry] = feedEntries(photos, trip(), 50);
+	assert.equal(entry.kind, "series");
+	assert.equal(entry.photo.id, "s2");
+	assert.equal(entry.count, 2);
+	assert.equal(entry.published, "2026-11-03T00:00:00.000Z");
+	// No published photos left: the series leaves the feed.
+	assert.deepEqual(feedEntries([], trip(), 50), []);
+});
+
+test("a series entry shows its published cover and resurfaces when the series is edited", () => {
+	const photos = [
+		feedPhoto("s1", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "trip", 1),
+		feedPhoto("s2", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z", "trip", 2),
+	];
+	const [entry] = feedEntries(photos, trip({ coverPhoto: "s2", updatedAt: "2026-12-01T00:00:00Z" }), 50);
+	assert.equal(entry.photo.id, "s2");
+	assert.equal(entry.updated, "2026-12-01T00:00:00.000Z");
+	// A cover that isn't published falls back to the first published photo.
+	assert.equal(feedEntries(photos, trip({ coverPhoto: "gone" }), 50)[0].photo.id, "s1");
 });
 
 // ── Meta tags ──
