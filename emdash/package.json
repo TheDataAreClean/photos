@@ -18,14 +18,14 @@
     "gen:cards": "node scripts/gen-photo-cards.mjs"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.6",
-    "@astrojs/react": "^7.1.0",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
     "@emdash-cms/cloudflare": "^1.7.1",
     "astro": "^7.4.14",
     "emdash": "^1.7.1",
     "memories-plugin": "file:plugins/memories",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261106.1",
@@ -33,6 +33,6 @@
     "axe-core": "^4.14.1",
     "playwright-core": "^1.66.0",
     "sharp": "0.35.6",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.173.1"
   }
 }
