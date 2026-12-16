@@ -127,7 +127,7 @@ emdash/scripts/gen-og-image.mjs   Monthly OG image
 
 ## Standard
 
-This site follows the shared site standard (the `site-standard` skill: rule ids D, T, C, U, P, A, S, Q, R, V, B). Opt-outs:
+This site follows the shared site standard (the `site-standard` skill: rule ids D, T, C, U, P, A, S, Q, R, V, B, Y). Opt-outs:
 
 - None yet.
 
@@ -146,4 +146,6 @@ This site follows the shared site standard (the `site-standard` skill: rule ids 
 Semver per [CHANGELOG.md](CHANGELOG.md); every version gets an annotated tag. Only a **major** version (`vX.0.0`) also gets a GitHub release, whose notes are its CHANGELOG block; minor and patch versions are tags only, so the Releases tab lists majors. Never tag content changes. Steps: [the release skill](.claude/skills/release/SKILL.md).
 
 **Commit convention:** `{Type}: {description}` — types: `Add` `Fix` `Update` `Refactor` `Docs` `Chore`.
+
+**Branches and PRs (V6):** a branch is `type/area-what`, lowercase with hyphens (`feat/series-picker`, `fix/menu-overlap`, `chore/standard-rollout`), with `type` one of `feat` `fix` `docs` `chore` `perf` `a11y` `refactor` `release`. One PR, one purpose; the PR title is `Type: what changed`. Delete the branch after merge.
 
